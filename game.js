@@ -121,9 +121,9 @@ const tutorialSteps = [
 
 const characterStats = {
   1: { name: '전사', description: '가장 무난합니다. 기본 스탯이 높지만, 제약도, 특별한 것도 없습니다.', symbol: '✦', basicSkillKey: 'warriorStrike', health: 200, attack: 100, defense: 100, speed: 100 },
-  2: { name: '마법사', description: '화력이 매우 세며, 기술의 시전 난이도가 낮아집니다. 대신 마법 기술만 사용할 수 있으며, 맷집과 스피드가 영 좋지 않습니다.', symbol: '◇', basicSkillKey: 'arcaneArrow', health: 120, attack: 200, defense: 40, speed: 50 },
+  2: { name: '마법사', description: '화력이 매우 세며, 기술의 시전 난이도가 낮아집니다. 대신 마법 기술만 사용할 수 있으며, 맷집과 스피드가 영 좋지 않습니다.', symbol: '◇', basicSkillKey: 'arcaneArrow', health: 120, attack: 170, defense: 70, speed: 50 },
   3: { name: '크루세이더', description: '맷집이 아주 세며, hp가 최대일 때 1의 체력으로 공격을 버팁니다. 대신 반드시 후공을 해야 하며, 근접 기술만 사용할 수 있습니다.', symbol: '☾', basicSkillKey: 'holyStrike', health: 260, attack: 90, defense: 130, speed: 0 },
-  4: { name: '아처', description: '스피드가 아주 높고, 기술이 빗나가지 않으며, 원거리 기술의 타격 횟수가 늘어나고, 크리티컬이 더 자주 터집니다. 대신 기술의 시전 난이도가 높아지고, 맷집이 처참합니다.', symbol: '♧', basicSkillKey: 'precisionShot', health: 80, attack: 110, defense: 40, speed: 160 },
+  4: { name: '아처', description: '스피드가 아주 높고, 기술이 빗나가지 않으며, 원거리 기술의 타격 횟수가 늘어나고, 크리티컬이 더 자주 터집니다. 대신 기술의 시전 난이도가 높아지고, 맷집이 처참합니다.', symbol: '♧', basicSkillKey: 'precisionShot', health: 80, attack: 100, defense: 40, speed: 170 },
 };
 
 const enemyStats = {
@@ -144,6 +144,7 @@ const skillDefinitions = {
     description: '공격',
     power: 120,
     barrierValue: 0,
+    hitCount: 1,
     level: 2,
     cooldownTurns: 2,
   },
@@ -155,6 +156,7 @@ const skillDefinitions = {
     description: '공격',
     power: 160,
     barrierValue: 0,
+    hitCount: 1,
     level: 2,
     cooldownTurns: 2,
   },
@@ -166,6 +168,7 @@ const skillDefinitions = {
     description: '공격 후 방어력의 25% 만큼 배리어 획득',
     power: 110,
     barrierValue: (player) => Math.floor(player.defense * 0.25),
+    hitCount: 1,
     level: 2,
     cooldownTurns: 2,
   },
@@ -177,6 +180,7 @@ const skillDefinitions = {
     description: '회피 불가 공격',
     power: 130,
     barrierValue: 0,
+    hitCount: 2,
     level: 2,
     cooldownTurns: 2,
   },
@@ -188,6 +192,7 @@ const skillDefinitions = {
     description: '방어력의 절반 만큼 배리어 획득',
     power: 0,
     barrierValue: (player) => Math.floor(player.defense / 2),
+    hitCount: 1,
     level: 2,
     cooldownTurns: 2,
   },
@@ -199,16 +204,17 @@ const skillDefinitions = {
     description: 'HP 30% 회복',
     power: 0,
     barrierValue: 0,
+    hitCount: 1,
     level: 2,
     cooldownTurns: 2,
   },
   sweepingSlash: {
     name: '회전 베기', category: 1, difficulty: 2, icon: '⟳', description: '적에게 강한 물리 피해를 준다.',
-    power: 145, barrierValue: 0, level: 2, cooldownTurns: 2,
+    power: 20, barrierValue: 0, hitCount: 10, level: 2, cooldownTurns: 2,
   },
   magicBolt: {
     name: '마력탄', category: 2, difficulty: 3, icon: '✦', description: '적에게 마법 피해를 준다.',
-    power: 175, barrierValue: 0, level: 2, cooldownTurns: 3,
+    power: 175, barrierValue: 0, hitCount: 1, level: 2, cooldownTurns: 3,
   },
   enemyAttack: {
     name: '몸통 박치기',
@@ -218,6 +224,7 @@ const skillDefinitions = {
     description: '몸을 부딪쳐 플레이어를 공격한다.',
     power: 50,
     barrierValue: 0,
+    hitCount: 1,
     level: 1,
     cooldownTurns: 0,
   },
@@ -252,7 +259,7 @@ function showCharacterDetail(characterId) {
     icon.querySelector('.battle-skill-glyph').textContent = skill.icon;
     const statBadge = icon.querySelector('.battle-skill-stat');
     if (statBadge) {
-      statBadge.textContent = stat || '';
+      statBadge.textContent = formatSkillStat(skill, stat);
       statBadge.hidden = !stat;
     }
   };
@@ -291,7 +298,7 @@ function formatMathNumber(value) {
 }
 
 function formatMathNotation(value) {
-  return value.replace(/x/g, '𝓍').replace(/\^/g, '×');
+  return value.replace(/x/g, '𝑥').replace(/\^/g, '×');
 }
 
 function formatMathOffset(value) {
@@ -811,12 +818,16 @@ function updateBarrierIndicator(indicator, amount) {
 }
 
 function showCombatFloat(targetKey, type, value) {
-  const number = targetKey === 'player' ? playerCombatFloat : enemyCombatFloat;
+  const container = targetKey === 'player' ? playerCombatFloat : enemyCombatFloat;
   const healthTrack = targetKey === 'player' ? battlePlayerMeter : battleEnemyMeter;
-  number.style.left = `${healthTrack.offsetLeft + healthTrack.offsetWidth / 2}px`;
-  number.style.top = `${healthTrack.offsetTop - 44}px`;
-  number.replaceChildren();
-  number.classList.remove('is-barrier', 'is-heal', 'is-multiplier');
+  container.style.left = `${healthTrack.offsetLeft + healthTrack.offsetWidth / 2}px`;
+  container.style.top = `${healthTrack.offsetTop - 44}px`;
+  const number = document.createElement('span');
+  const activeCount = container.querySelectorAll('.combat-float-entry').length;
+  const horizontalOffsets = [-24, 24, 0];
+  number.className = 'combat-float-entry';
+  number.style.left = `${horizontalOffsets[activeCount % horizontalOffsets.length]}px`;
+  number.style.top = `${-Math.floor(activeCount / horizontalOffsets.length) * 18}px`;
 
   if (type === 'multiplier') {
     number.classList.add('is-multiplier');
@@ -852,15 +863,13 @@ function showCombatFloat(targetKey, type, value) {
   } else {
     number.textContent = `-${value}`;
   }
-  number.classList.remove('is-floating');
-  void number.offsetWidth;
+  number.addEventListener('animationend', () => number.remove(), { once: true });
+  container.append(number);
   number.classList.add('is-floating');
 }
 
 function resetCombatFloats() {
   [playerCombatFloat, enemyCombatFloat].forEach((number) => {
-    number.classList.remove('is-floating');
-    number.classList.remove('is-barrier', 'is-heal');
     number.replaceChildren();
   });
 }
@@ -897,8 +906,9 @@ function renderBattleScreen({ preservePlayerState = false } = {}) {
   attackButton.dataset.battleSkill = player.basicSkillKey;
   attackButton.setAttribute('aria-label', `${basicSkill.name} 설명 보기`);
   attackButton.title = `${basicSkill.name} 설명 보기`;
-  document.querySelector('#attack-skill-stat').textContent = basicSkill.power;
-  document.querySelector('#barrier-skill-stat').textContent = getBattleSkill('barrier').barrierValue;
+  document.querySelector('#attack-skill-stat').textContent = formatSkillStat(basicSkill, basicSkill.power);
+  const barrierSkill = getBattleSkill('barrier');
+  document.querySelector('#barrier-skill-stat').textContent = formatSkillStat(barrierSkill, barrierSkill.barrierValue);
   playerActionSlots.forEach((slot, index) => {
     slot.querySelector('.slot-icon').hidden = true;
     slot.querySelector('.slot-icon').textContent = '';
@@ -948,6 +958,11 @@ function getBattleSkill(skillKey) {
   };
 }
 
+function formatSkillStat(skill, stat = skill.power || skill.barrierValue) {
+  if (!stat) return '';
+  return `${stat}${skill.hitCount > 1 ? `×${skill.hitCount}` : ''}`;
+}
+
 function bindBattleSkillButton(button) {
   button.setAttribute('aria-pressed', 'false');
 }
@@ -968,7 +983,7 @@ function addRewardSkill(skillKey) {
   button.querySelector('.battle-skill-glyph').textContent = skill.icon;
   const stat = skill.power || skill.barrierValue;
   const statBadge = button.querySelector('.battle-skill-stat');
-  statBadge.textContent = stat || '';
+  statBadge.textContent = formatSkillStat(skill, stat);
   statBadge.hidden = !stat;
   battleSkillsSection.querySelector('.battle-skill-group .battle-skill-icons').append(button);
   bindBattleSkillButton(button);
@@ -1047,7 +1062,7 @@ function showSkillReward() {
     option.setAttribute('aria-pressed', 'false');
     option.innerHTML = '<span class="skill-reward-preview battle-skill-icon"><span class="battle-skill-glyph" aria-hidden="true"></span><span class="battle-skill-stat" aria-hidden="true"></span></span>';
     option.querySelector('.battle-skill-glyph').textContent = skill.icon;
-    option.querySelector('.battle-skill-stat').textContent = skill.power;
+    option.querySelector('.battle-skill-stat').textContent = formatSkillStat(skill, skill.power);
     option.addEventListener('click', (event) => {
       const clickedIcon = event.target.closest('.skill-reward-preview');
       selectRewardSkill(skillKey, option, Boolean(clickedIcon));
@@ -1102,7 +1117,7 @@ function hideBattleSkillDetail() {
 
 function fillSkillDetail(skill, detail) {
   detail.icon.textContent = skill.icon;
-  detail.stat.textContent = skill.power || skill.barrierValue || '';
+  detail.stat.textContent = formatSkillStat(skill);
   detail.level.textContent = `Lv.${skill.level}`;
   detail.name.textContent = skill.name;
   detail.description.textContent = skill.description;
@@ -1285,12 +1300,24 @@ function grantBattleBarrier(targetKey, amount) {
   showCombatFloat(targetKey, 'barrier', barrier);
 }
 
+async function applyBattleSkillHits(targetKey, attacker, skill, target, multiplier = 1) {
+  const healthKey = `${targetKey}Health`;
+  const scaledSkill = { ...skill, power: skill.power * multiplier };
+  for (let hit = 0; hit < skill.hitCount; hit += 1) {
+    if (battleState[healthKey] <= 0) break;
+    applyBattleDamage(targetKey, calculateDamage(attacker, scaledSkill, target));
+    if (hit < skill.hitCount - 1 && battleState[healthKey] > 0) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+}
+
 async function executeBattleAction(slot) {
   if (slot.classList.contains('enemy-turn-slot')) {
     if (battleState.playerHealth <= 0) return;
     const skill = getBattleSkill('enemyAttack');
     const player = characterStats[selectedCharacterId] || characterStats[1];
-    applyBattleDamage('player', calculateDamage(enemyStats, skill, player));
+    await applyBattleSkillHits('player', enemyStats, skill, player);
     return;
   }
 
@@ -1318,7 +1345,7 @@ async function executeBattleAction(slot) {
 
   if (battleState.enemyHealth > 0 && skill.power > 0) {
     const player = characterStats[selectedCharacterId] || characterStats[1];
-    applyBattleDamage('enemy', calculateDamage(player, { ...skill, power: skill.power * multiplier }, enemyStats));
+    await applyBattleSkillHits('enemy', player, skill, enemyStats, multiplier);
   }
   if (skill.barrierValue > 0) grantBattleBarrier('player', skill.barrierValue * multiplier);
 }
@@ -1362,11 +1389,11 @@ async function startBattle() {
   battleStartNotice.removeAttribute('aria-busy');
   updateBattleStartNotice();
   if (battleState.enemyHealth <= 0) {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await new Promise((resolve) => setTimeout(resolve, 1250));
     battleScreen.hidden = true;
     showSkillReward();
   } else if (battleState.playerHealth <= 0) {
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await new Promise((resolve) => setTimeout(resolve, 1250));
     battleScreen.hidden = true;
     defeatScreen.hidden = false;
     defeatReturnButton.focus();

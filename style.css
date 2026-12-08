@@ -254,16 +254,17 @@ h1 { margin: 0; color: #f5f0e7; font-size: clamp(35px, 10.4vw, 47px); font-weigh
 .fighter-health-track .health-divider { color: #d6d0c3; font-size: 10px; }
 .fighter-health-track .health-max { font-size: 13px; }
 .enemy-fighter .fighter-health-track > strong { transform: skewX(15deg) translateY(-6px); }
-.combat-float-number { position: absolute; z-index: 6; display: flex; width: max-content; align-items: center; justify-content: center; gap: 5px; color: #fff; font: 700 28px/1 Consolas, "Malgun Gothic", sans-serif; opacity: 0; pointer-events: none; text-shadow: 0 2px 5px #000b; white-space: nowrap; --float-counter-skew: 0deg; }
-.combat-float-number.is-barrier { text-shadow: none; }
-.combat-float-number.is-multiplier { color: #ffe27a; text-shadow: 0 0 10px #ffd70099, 0 2px 5px #000b; }
+.combat-float-number { position: absolute; z-index: 6; width: 0; height: 0; pointer-events: none; --float-counter-skew: 0deg; }
+.combat-float-entry { position: absolute; display: flex; width: max-content; align-items: center; justify-content: center; gap: 5px; color: #fff; font: 700 28px/1 Consolas, "Malgun Gothic", sans-serif; opacity: 0; pointer-events: none; text-shadow: 0 2px 5px #000b; white-space: nowrap; --float-counter-skew: 0deg; }
+.combat-float-entry.is-barrier { text-shadow: none; }
+.combat-float-entry.is-multiplier { color: #ffe27a; text-shadow: 0 0 10px #ffd70099, 0 2px 5px #000b; }
 .combat-float-barrier { display: flex; min-width: 46px; min-height: 36px; align-items: center; justify-content: center; gap: 3px; padding: 2px 7px; border: 1px solid #568eff; border-radius: 8px 8px 12px 12px; background: #102b60ed; box-shadow: 0 3px 12px #0009, 0 0 12px #368bff55; }
 .combat-float-shield { width: 19px; height: 23px; flex: 0 0 auto; filter: drop-shadow(0 0 3px #58baff); }
 .combat-float-barrier-count { color: #83e4ff; font: 700 15px/1 Consolas, monospace; text-shadow: 0 0 7px #38bfff88; }
-.combat-float-number.is-heal { color: #c8ffd5; text-shadow: 0 0 8px #68ff9a88, 0 2px 5px #000b; }
+.combat-float-entry.is-heal { color: #c8ffd5; text-shadow: 0 0 8px #68ff9a88, 0 2px 5px #000b; }
 .combat-float-heal-icon { color: #82ffad; font: 700 26px/1 Arial, sans-serif; text-shadow: 0 0 9px #53ff8b; }
-.combat-float-number.is-floating { animation: combat-float-up 1.4s cubic-bezier(.18,.68,.28,1) both; }
-.combat-float-number.is-multiplier.is-floating { animation: combat-multiplier-float 1s ease-out both; }
+.combat-float-entry.is-floating { animation: combat-float-up 1.4s cubic-bezier(.18,.68,.28,1) both; }
+.combat-float-entry.is-multiplier.is-floating { animation: combat-multiplier-float 1s ease-out both; }
 @keyframes combat-float-up { 0% { opacity: 0; transform: translate(-50%, 10px) skewX(var(--float-counter-skew)) scale(.82); } 18% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -34px) skewX(var(--float-counter-skew)) scale(1); } }
 @keyframes combat-multiplier-float { 0% { opacity: 0; transform: translate(-50%, 10px) skewX(var(--float-counter-skew)) scale(.82); } 18%, 82% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -34px) skewX(var(--float-counter-skew)) scale(1); } }
 .barrier-indicator { position: absolute; z-index: 4; top: -55px; left: 0; display: grid; width: 42px; height: 60px; place-items: center; padding: 0; border: 0; background: transparent; box-shadow: none; color: #83e4ff; font: 10px Consolas, sans-serif; }
