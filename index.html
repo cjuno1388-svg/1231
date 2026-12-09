@@ -100,17 +100,17 @@
           <p>함께 모험을 떠날 캐릭터를 골라 보세요.</p>
         </header>
         <div class="character-grid" aria-label="캐릭터 목록">
-          <button class="character-card" type="button" data-character="1" aria-label="전사 상세 보기">
-            <span class="character-number">01</span><span class="character-symbol" aria-hidden="true">✦</span><span class="character-name">전사</span><span class="character-description">A</span>
+          <button class="character-card" type="button" data-character="1" aria-label="캐릭터 상세 보기">
+            <span class="character-number">01</span><span class="character-symbol" aria-hidden="true">✦</span><span class="character-name"></span><span class="character-description"></span>
           </button>
-          <button class="character-card" type="button" data-character="2" aria-label="마법사 상세 보기">
-            <span class="character-number">02</span><span class="character-symbol" aria-hidden="true">◇</span><span class="character-name">마법사</span><span class="character-description">B</span>
+          <button class="character-card" type="button" data-character="2" aria-label="캐릭터 상세 보기">
+            <span class="character-number">02</span><span class="character-symbol" aria-hidden="true">◇</span><span class="character-name"></span><span class="character-description"></span>
           </button>
-          <button class="character-card" type="button" data-character="3" aria-label="크루세이더 상세 보기">
-            <span class="character-number">03</span><span class="character-symbol" aria-hidden="true">☾</span><span class="character-name">크루세이더</span><span class="character-description">C</span>
+          <button class="character-card" type="button" data-character="3" aria-label="캐릭터 상세 보기">
+            <span class="character-number">03</span><span class="character-symbol" aria-hidden="true">☾</span><span class="character-name"></span><span class="character-description"></span>
           </button>
-          <button class="character-card" type="button" data-character="4" aria-label="아처 상세 보기">
-            <span class="character-number">04</span><span class="character-symbol" aria-hidden="true">♧</span><span class="character-name">아처</span><span class="character-description">D</span>
+          <button class="character-card" type="button" data-character="4" aria-label="캐릭터 상세 보기">
+            <span class="character-number">04</span><span class="character-symbol" aria-hidden="true">♧</span><span class="character-name"></span><span class="character-description"></span>
           </button>
         </div>
       </section>
@@ -126,26 +126,29 @@
           <p id="detail-description">A</p>
         </header>
         <section class="stats-panel" aria-labelledby="stats-title">
-          <div class="stats-title-row"><h3 id="stats-title">능력치</h3><span>0 — 200</span></div>
-          <div class="stat-row" data-stat="health"><div class="stat-label"><span>체력</span><strong>100</strong></div><div class="stat-track" role="meter" aria-label="체력" aria-valuemin="0" aria-valuemax="200" aria-valuenow="100"><span></span></div></div>
-          <div class="stat-row" data-stat="attack"><div class="stat-label"><span>공격력</span><strong>100</strong></div><div class="stat-track" role="meter" aria-label="공격" aria-valuemin="0" aria-valuemax="200" aria-valuenow="100"><span></span></div></div>
-          <div class="stat-row" data-stat="defense"><div class="stat-label"><span>방어력</span><strong>100</strong></div><div class="stat-track" role="meter" aria-label="방어" aria-valuemin="0" aria-valuemax="200" aria-valuenow="100"><span></span></div></div>
-          <div class="stat-row" data-stat="speed"><div class="stat-label"><span>스피드</span><strong>100</strong></div><div class="stat-track" role="meter" aria-label="스피드" aria-valuemin="0" aria-valuemax="200" aria-valuenow="100"><span></span></div></div>
+          <div class="stats-title-row"><h3 id="stats-title">능력치</h3><span>0 — 20</span></div>
+          <div class="stat-row" data-stat="health"><div class="stat-label"><span>체력</span><strong>25</strong></div><div class="stat-track" role="meter" aria-label="체력" aria-valuemin="0" aria-valuemax="50" aria-valuenow="25"><span></span></div></div>
+          <div class="stat-row" data-stat="attack"><div class="stat-label"><span>공격력</span><strong>10</strong></div><div class="stat-track" role="meter" aria-label="공격" aria-valuemin="0" aria-valuemax="20" aria-valuenow="10"><span></span></div></div>
+          <div class="stat-row" data-stat="defense"><div class="stat-label"><span>방어력</span><strong>10</strong></div><div class="stat-track" role="meter" aria-label="방어" aria-valuemin="0" aria-valuemax="20" aria-valuenow="10"><span></span></div></div>
+          <div class="stat-row" data-stat="speed"><div class="stat-label"><span>스피드</span><strong>10</strong></div><div class="stat-track" role="meter" aria-label="스피드" aria-valuemin="0" aria-valuemax="20" aria-valuenow="10"><span></span></div></div>
         </section>
         <section class="trait-panel" aria-labelledby="trait-title">
           <div class="trait-heading"><span class="trait-icon" aria-hidden="true">✧</span><h3 id="trait-title">특성</h3></div>
           <h4>옹골참</h4>
           <p>HP가 최대일 때 HP를 1 남기고 공격을 버틴다.</p>
           <article class="battle-skill-detail character-skill-detail" id="character-skill-detail" aria-live="polite" hidden>
-            <div class="skill-detail-preview" aria-hidden="true">
-              <span class="battle-skill-glyph" id="character-skill-detail-icon"></span>
-              <span class="battle-skill-stat" id="character-skill-detail-stat"></span>
+            <div class="battle-skill-detail-main">
+              <div class="skill-detail-preview" aria-hidden="true">
+                <span class="battle-skill-glyph" id="character-skill-detail-icon"></span>
+                <span class="battle-skill-stat" id="character-skill-detail-stat"></span>
+              </div>
+              <div class="battle-skill-detail-copy">
+                <span class="skill-detail-level" id="character-skill-detail-level"></span>
+                <strong id="character-skill-detail-name"></strong>
+                <p id="character-skill-detail-description"></p>
+              </div>
             </div>
-            <div class="battle-skill-detail-copy">
-              <span class="skill-detail-level" id="character-skill-detail-level"></span>
-              <strong id="character-skill-detail-name"></strong>
-              <p id="character-skill-detail-description"></p>
-            </div>
+            <div class="related-effect-details" id="character-skill-related-effects" hidden></div>
           </article>
         </section>
         <section class="skills-section" aria-labelledby="skills-title">
@@ -190,7 +193,7 @@
             <span class="mode-copy"><strong>튜토리얼</strong><small>기본 조작과 모험 방법 익히기</small></span>
             <span class="button-arrow" aria-hidden="true">↗</span>
           </button>
-          <button class="mode-button" type="button">
+          <button class="mode-button" id="skip-tutorial-button" type="button">
             <span class="mode-icon" aria-hidden="true">⚔</span>
             <span class="mode-copy"><strong>맨땅에 헤딩하기</strong><small>준비 없이 바로 모험 시작하기</small></span>
             <span class="button-arrow" aria-hidden="true">↗</span>
@@ -208,11 +211,11 @@
         </header>
         <div class="tutorial-scene" aria-live="polite">
           <div class="tutorial-emblem" aria-hidden="true">✦</div>
-          <p class="tutorial-step-label" id="tutorial-step-label">여정의 시작</p>
-          <div class="tutorial-progress" aria-label="튜토리얼 진행"><span id="tutorial-progress-fill"></span></div>
         </div>
         <section class="dialogue-box" aria-labelledby="dialogue-speaker">
           <div class="dialogue-heading"><span class="dialogue-mark" aria-hidden="true">✧</span><strong id="dialogue-speaker">안내자</strong></div>
+          <p class="tutorial-step-label" id="tutorial-step-label"></p>
+          <div class="tutorial-progress" aria-label="튜토리얼 진행"><span id="tutorial-progress-fill"></span></div>
           <p class="dialogue-text" id="dialogue-text">준비가 되면 아래 버튼을 눌러 모험의 안내를 시작하세요.</p>
           <button class="dialogue-next" id="dialogue-next" type="button">다음 <span aria-hidden="true">→</span></button>
         </section>
@@ -227,16 +230,19 @@
           <button class="reset-button" id="open-battle-reset" type="button">처음으로 돌아가기</button>
         </header>
         <div class="battle-interface">
-          <article class="battle-skill-detail" id="battle-skill-detail" aria-live="polite" hidden>
-            <div class="skill-detail-preview" aria-hidden="true">
-              <span class="battle-skill-glyph" id="battle-skill-detail-icon"></span>
-              <span class="battle-skill-stat" id="battle-skill-detail-stat"></span>
+          <article class="battle-skill-detail battle-interaction-detail" id="battle-skill-detail" aria-live="polite" hidden>
+            <div class="battle-skill-detail-main">
+              <div class="skill-detail-preview" aria-hidden="true">
+                <span class="battle-skill-glyph" id="battle-skill-detail-icon"></span>
+                <span class="battle-skill-stat" id="battle-skill-detail-stat"></span>
+              </div>
+              <div class="battle-skill-detail-copy">
+                <span class="skill-detail-level" id="battle-skill-detail-level"></span>
+                <strong id="battle-skill-detail-name"></strong>
+                <p id="battle-skill-detail-description"></p>
+              </div>
             </div>
-            <div class="battle-skill-detail-copy">
-              <span class="skill-detail-level" id="battle-skill-detail-level"></span>
-              <strong id="battle-skill-detail-name"></strong>
-              <p id="battle-skill-detail-description"></p>
-            </div>
+            <div class="related-effect-details" id="battle-skill-related-effects" hidden></div>
           </article>
           <div class="battle-interface-content">
           <section class="battle-layout" aria-label="플레이어, 행동 순서, 적 배치">
@@ -245,8 +251,8 @@
               <div class="fighter-symbol player-symbol" id="battle-player-symbol" aria-hidden="true">✦</div>
               <div class="fighter-health-track" role="meter" aria-label="플레이어 체력" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="health-fill"></span><strong id="battle-player-health"><span class="health-current">100</span><span class="health-divider">/</span><span class="health-max">100</span></strong></div><div class="barrier-indicator" id="player-barrier-indicator" role="img" aria-label="배리어 0" hidden><span class="barrier-shield-icon" aria-hidden="true"><svg viewBox="0 0 24 28" focusable="false"><path d="M12 1.5 21 5v7.2c0 6.4-3.7 10.8-9 14.3-5.3-3.5-9-7.9-9-14.3V5z"></path></svg></span><strong class="barrier-count">0</strong></div><span class="combat-float-number" id="player-combat-float" aria-hidden="true"></span>
               <div class="fighter-status-row" aria-label="상태 효과">
-                <div class="status-slot buff-slot" aria-label="버프 칸"><span>▲</span></div>
-                <div class="status-slot debuff-slot" aria-label="디버프 칸"><span>▼</span></div>
+                <button class="status-slot buff-slot" id="player-buff-status" type="button" aria-label="버프 없음" aria-expanded="false"><span class="status-slot-arrow" aria-hidden="true">▲</span><span class="status-effect" aria-hidden="true" hidden></span></button>
+                <button class="status-slot debuff-slot" id="player-debuff-status" type="button" aria-label="디버프 없음" aria-expanded="false"><span class="status-slot-arrow" aria-hidden="true">▼</span><span class="status-effect" aria-hidden="true" hidden></span></button>
               </div>
             </article>
             <article class="battle-fighter enemy-fighter">
@@ -254,8 +260,8 @@
               <h3 id="battle-enemy-name"></h3>
               <div class="fighter-health-track" id="battle-enemy-meter" role="meter" aria-label="적 체력" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"><span class="health-fill"></span><strong id="battle-enemy-health"><span class="health-current">0</span><span class="health-divider">/</span><span class="health-max">0</span></strong></div><div class="barrier-indicator" id="enemy-barrier-indicator" role="img" aria-label="배리어 0" hidden><span class="barrier-shield-icon" aria-hidden="true"><svg viewBox="0 0 24 28" focusable="false"><path d="M12 1.5 21 5v7.2c0 6.4-3.7 10.8-9 14.3-5.3-3.5-9-7.9-9-14.3V5z"></path></svg></span><strong class="barrier-count">0</strong></div><span class="combat-float-number" id="enemy-combat-float" aria-hidden="true"></span>
               <div class="fighter-status-row" aria-label="상태 효과">
-                <div class="status-slot buff-slot" aria-label="버프 칸"><span>▲</span></div>
-                <div class="status-slot debuff-slot" aria-label="디버프 칸"><span>▼</span></div>
+                <button class="status-slot buff-slot" id="enemy-buff-status" type="button" aria-label="버프 없음" aria-expanded="false"><span class="status-slot-arrow" aria-hidden="true">▲</span><span class="status-effect" aria-hidden="true" hidden></span></button>
+                <button class="status-slot debuff-slot" id="enemy-debuff-status" type="button" aria-label="디버프 없음" aria-expanded="false"><span class="status-slot-arrow" aria-hidden="true">▼</span><span class="status-effect" aria-hidden="true" hidden></span></button>
               </div>
             </article>
           </div>
@@ -276,29 +282,63 @@
                 <span class="slot-content"><span class="slot-icon">⚡</span></span>
               </article>
             </div>
+            <section class="dungeon-map-overlay" id="dungeon-map-overlay" role="region" aria-label="모험 경로" hidden>
+              <div class="dungeon-map-scroll">
+                <div class="dungeon-map" role="img" aria-label="현재 시작 지점입니다. 갈림길에서 경로를 선택할 수 있습니다.">
+                  <svg class="dungeon-map-connections" viewBox="0 0 396 108" aria-hidden="true">
+                    <path d="M18 54 54 17 M18 54 54 91 M54 17 90 17 M54 91 90 91 M90 17 126 54 M90 91 126 54 M126 54 162 17 M126 54 162 54 M126 54 162 91 M162 17 198 17 M162 54 198 54 M162 91 198 91 M198 17 234 17 M198 54 234 54 M198 91 234 91 M234 17 270 54 M234 54 270 54 M234 91 270 54 M270 54 306 17 M270 54 306 91 M306 17 342 17 M306 91 342 91 M342 17 378 54 M342 91 378 54"></path>
+                  </svg>
+                  <div class="dungeon-map-start" aria-hidden="true"><span>▼</span></div>
+                  <span class="dungeon-map-node" data-column="2" data-row="1" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="2" data-row="3" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="3" data-row="1" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="3" data-row="3" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="4" data-row="2" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="5" data-row="1" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="5" data-row="2" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="5" data-row="3" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="6" data-row="1" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="6" data-row="2" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="6" data-row="3" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="7" data-row="1" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="7" data-row="2" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="7" data-row="3" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="8" data-row="2" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="9" data-row="1" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="9" data-row="3" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="10" data-row="1" aria-hidden="true"></span>
+                  <span class="dungeon-map-node" data-column="10" data-row="3" aria-hidden="true"></span>
+                  <span class="dungeon-map-exit" aria-hidden="true"><i></i><i></i><i></i></span>
+                </div>
+              </div>
+            </section>
           </div>
           </section>
           <section class="battle-skills" aria-label="전투 기술">
           <template id="battle-skill-button-template">
-            <button class="battle-skill-icon" type="button" data-battle-skill="" aria-pressed="false">
+            <button class="battle-skill-icon" type="button" data-skill-type="" data-skill-number="" aria-pressed="false">
               <span class="battle-skill-glyph" aria-hidden="true"></span>
               <span class="battle-skill-stat" aria-hidden="true" hidden></span>
               <span class="skill-cooldown" aria-hidden="true" hidden></span>
             </button>
           </template>
-          <div class="battle-skill-group">
+          <div class="battle-skill-group" data-skill-type="A">
             <h4><span aria-hidden="true">⚔</span></h4>
             <div class="battle-skill-icons">
-              <button class="battle-skill-icon" id="basic-attack-skill" type="button" data-battle-skill="warriorStrike" aria-label="강타 설명 보기" title="강타 설명 보기"><span class="battle-skill-glyph" aria-hidden="true">⚔</span><span class="battle-skill-stat" id="attack-skill-stat" aria-hidden="true"></span><span class="skill-cooldown" aria-hidden="true" hidden></span></button>
+              <button class="battle-skill-icon" id="basic-attack-skill" type="button" data-skill-type="A" data-skill-number="1" aria-label="강타 설명 보기"><span class="battle-skill-glyph" aria-hidden="true">⚔</span><span class="battle-skill-stat" id="attack-skill-stat" aria-hidden="true"></span><span class="skill-cooldown" aria-hidden="true" hidden></span></button>
             </div>
           </div>
-          <div class="battle-skill-group">
+          <div class="battle-skill-group" data-skill-type="S">
             <h4><span aria-hidden="true">✧</span></h4>
             <div class="battle-skill-icons">
-              <button class="battle-skill-icon" type="button" data-battle-skill="barrier" aria-label="배리어 설명 보기" title="배리어 설명 보기"><span class="battle-skill-glyph" aria-hidden="true">⬡</span><span class="battle-skill-stat" id="barrier-skill-stat" aria-hidden="true"></span><span class="skill-cooldown" aria-hidden="true" hidden></span></button>
-              <button class="battle-skill-icon" type="button" data-battle-skill="heal" aria-label="힐 설명 보기" title="힐 설명 보기"><span class="battle-skill-glyph" aria-hidden="true">✚</span><span class="skill-cooldown" aria-hidden="true" hidden></span></button>
+              <button class="battle-skill-icon" id="barrier-skill" type="button" data-skill-type="S" data-skill-number="1" aria-label="배리어 설명 보기"><span class="battle-skill-glyph" aria-hidden="true">🛡️</span><span class="battle-skill-stat" id="barrier-skill-stat" aria-hidden="true"></span><span class="skill-cooldown" aria-hidden="true" hidden></span></button>
+              <button class="battle-skill-icon" id="heal-skill" type="button" data-skill-type="S" data-skill-number="2" aria-label="힐 설명 보기"><span class="battle-skill-glyph" aria-hidden="true">✚</span><span class="skill-cooldown" aria-hidden="true" hidden></span></button>
             </div>
           </div>
+          <section class="dungeon-map-choice-overlay" id="dungeon-map-choice-overlay" role="group" aria-label="이벤트 선택" hidden>
+            <button class="dungeon-map-choice" type="button" data-event="1" aria-label="몬스터와 전투하기, 이벤트 1"><span aria-hidden="true">↗</span><span>몬스터와 전투하기</span></button>
+            <button class="dungeon-map-choice" type="button" data-event="1" aria-label="몬스터와 전투하기, 이벤트 1"><span aria-hidden="true">↘</span><span>몬스터와 전투하기</span></button>
+          </section>
           <div class="battle-start-notice" id="battle-start-notice" role="button" tabindex="0" aria-label="전투 시작" aria-live="polite" hidden>
             <svg class="battle-start-emblem" viewBox="0 0 240 100" aria-hidden="true">
               <path class="emblem-solid" d="M 33 20 H 207 Q 212 20 210.7 24.8 L 197.3 75.2 Q 196 80 191 80 H 17 Q 12 80 13.3 75.2 L 26.7 24.8 Q 28 20 33 20 Z"></path>
@@ -306,6 +346,7 @@
             </svg>
             <span>전투!</span>
           </div>
+          <div class="battle-turn-overlay" id="battle-turn-overlay" aria-hidden="true" hidden></div>
           </section>
           <section class="battle-math-overlay" id="battle-math-overlay" role="dialog" aria-modal="true" aria-labelledby="battle-math-heading" hidden>
             <h3 id="battle-math-heading"></h3>
@@ -323,15 +364,18 @@
         <div class="victory-content">
           <div class="skill-reward-options" id="skill-reward-options"></div>
           <article class="battle-skill-detail skill-reward-description" id="skill-reward-description" aria-live="polite" hidden>
-            <div class="skill-detail-preview" aria-hidden="true">
-              <span class="battle-skill-glyph" id="reward-skill-detail-icon"></span>
-              <span class="battle-skill-stat" id="reward-skill-detail-stat"></span>
+            <div class="battle-skill-detail-main">
+              <div class="skill-detail-preview" aria-hidden="true">
+                <span class="battle-skill-glyph" id="reward-skill-detail-icon"></span>
+                <span class="battle-skill-stat" id="reward-skill-detail-stat"></span>
+              </div>
+              <div class="battle-skill-detail-copy">
+                <span class="skill-detail-level" id="reward-skill-detail-level"></span>
+                <strong id="reward-skill-detail-name"></strong>
+                <p id="reward-skill-detail-copy"></p>
+              </div>
             </div>
-            <div class="battle-skill-detail-copy">
-              <span class="skill-detail-level" id="reward-skill-detail-level"></span>
-              <strong id="reward-skill-detail-name"></strong>
-              <p id="reward-skill-detail-copy"></p>
-            </div>
+            <div class="related-effect-details" id="reward-skill-related-effects" hidden></div>
           </article>
           <div class="victory-actions">
             <button class="confirm-button secondary skill-reward-skip" id="skip-skill-reward" type="button">건너뛰기</button>

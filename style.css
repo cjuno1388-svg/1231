@@ -147,7 +147,7 @@ h1 { margin: 0; color: #f5f0e7; font-size: clamp(35px, 10.4vw, 47px); font-weigh
 .character-number { position: absolute; top: 13px; right: 14px; color: #656874; font: 9px Consolas, monospace; letter-spacing: .12em; }
 .character-symbol { display: grid; width: 51px; height: 51px; place-items: center; margin: 2px auto 10px; border: 1px solid #d4ad6840; border-radius: 50%; color: var(--gold-bright); font-size: 22px; text-shadow: 0 0 15px #e8bb6d55; }
 .character-name { color: var(--text); font-family: "Malgun Gothic", serif; font-size: 16px; font-weight: 700; }
-.character-description { margin-top: 6px; color: var(--muted); font: 11px Consolas, monospace; letter-spacing: .14em; }
+.character-description { width: 100%; margin-top: 6px; overflow: hidden; color: var(--muted); font: 10px/1.3 "Malgun Gothic", sans-serif; letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap; }
 
 .detail-screen { display: flex; flex-direction: column; flex: 1; margin-top: 28px; }
 .detail-heading { margin: 28px 0 25px; text-align: center; }
@@ -212,8 +212,12 @@ h1 { margin: 0; color: #f5f0e7; font-size: clamp(35px, 10.4vw, 47px); font-weigh
 .dialogue-next { display: flex; width: 100%; min-height: 44px; align-items: center; justify-content: center; gap: 8px; border: 1px solid #d4ad6860; border-radius: 10px; background: #34291c; color: var(--gold-bright); font: inherit; font-family: "Malgun Gothic", serif; font-size: 13px; font-weight: 700; cursor: pointer; }
 .dialogue-next:hover, .dialogue-next:focus-visible { border-color: var(--gold-bright); outline: none; }
 .dialogue-next span { font-size: 16px; }
+.dialogue-next:disabled { border-color: #ffffff20; background: #17191f; color: #777984; cursor: not-allowed; }
+.tutorial-dialogue-in-math { position: sticky; z-index: 20; top: 0; grid-column: 1 / -1; width: 100%; align-self: start; }
+.tutorial-dialogue-in-reward { width: 100%; margin-bottom: 12px; }
+.tutorial-dialogue-in-choices { position: relative; z-index: 20; grid-column: 1 / -1; width: 100%; align-self: center; }
 
-.confirm-overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 24px; background: #05060bd9; backdrop-filter: blur(5px); }
+.confirm-overlay { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; background: #05060bd9; backdrop-filter: blur(5px); }
 .defeat-overlay { position: fixed; z-index: 20; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 0 24px max(26px, env(safe-area-inset-bottom)); background: #030407; animation: defeat-screen-in 850ms ease-out both; }
 .defeat-title { margin: auto 0; color: #f5f0e7; font: 800 clamp(42px, 12vw, 58px)/1.2 "Malgun Gothic", serif; letter-spacing: .22em; text-indent: .22em; opacity: 0; animation: defeat-title-in 1.5s ease-out 350ms forwards; }
 .defeat-return-button { width: min(100%, 426px); min-height: 54px; flex: 0 0 auto; }
@@ -258,6 +262,10 @@ h1 { margin: 0; color: #f5f0e7; font-size: clamp(35px, 10.4vw, 47px); font-weigh
 .combat-float-entry { position: absolute; display: flex; width: max-content; align-items: center; justify-content: center; gap: 5px; color: #fff; font: 700 28px/1 Consolas, "Malgun Gothic", sans-serif; opacity: 0; pointer-events: none; text-shadow: 0 2px 5px #000b; white-space: nowrap; --float-counter-skew: 0deg; }
 .combat-float-entry.is-barrier { text-shadow: none; }
 .combat-float-entry.is-multiplier { color: #ffe27a; text-shadow: 0 0 10px #ffd70099, 0 2px 5px #000b; }
+.combat-float-entry.is-status-gain { font-size: 24px; }
+.combat-float-entry.is-buff-gain { color: #d0f09d; text-shadow: 0 0 8px #a5d66b99, 0 2px 5px #000b; }
+.combat-float-entry.is-debuff-gain { color: #ffb0aa; text-shadow: 0 0 8px #e18f9199, 0 2px 5px #000b; }
+.combat-float-status-icon { font: 24px/1 "Malgun Gothic", sans-serif; }
 .combat-float-barrier { display: flex; min-width: 46px; min-height: 36px; align-items: center; justify-content: center; gap: 3px; padding: 2px 7px; border: 1px solid #568eff; border-radius: 8px 8px 12px 12px; background: #102b60ed; box-shadow: 0 3px 12px #0009, 0 0 12px #368bff55; }
 .combat-float-shield { width: 19px; height: 23px; flex: 0 0 auto; filter: drop-shadow(0 0 3px #58baff); }
 .combat-float-barrier-count { color: #83e4ff; font: 700 15px/1 Consolas, monospace; text-shadow: 0 0 7px #38bfff88; }
@@ -276,15 +284,23 @@ h1 { margin: 0; color: #f5f0e7; font-size: clamp(35px, 10.4vw, 47px); font-weigh
 .fighter-status-row { display: flex; width: 92%; gap: 5px; margin-top: 5px; }
 .player-fighter .fighter-status-row { align-self: flex-end; }
 .enemy-fighter .fighter-status-row { align-self: flex-start; }
-.status-slot { display: flex; min-width: 0; height: 34px; flex: 1 1 0; align-items: center; justify-content: center; gap: 4px; border: 1px solid #ffffff17; border-radius: 4px; background: #11141b; font-size: 9px; transform: skewX(15deg); }
+.status-slot { position: relative; display: flex; min-width: 0; height: 34px; flex: 1 1 0; align-items: center; justify-content: center; gap: 4px; overflow: hidden; padding: 0; border: 1px solid #ffffff17; border-radius: 4px; background: #11141b; color: inherit; font: inherit; font-size: 9px; cursor: pointer; transform: skewX(15deg); -webkit-tap-highlight-color: transparent; }
+.status-slot:hover, .status-slot:focus-visible, .status-slot[aria-expanded="true"] { border-color: var(--gold-bright); outline: none; }
 .status-slot > * { transform: skewX(-15deg); }
 .enemy-fighter .status-slot { transform: skewX(-15deg); }
 .enemy-fighter .status-slot > * { transform: skewX(15deg); }
 .buff-slot { border-color: #8ead6950; color: #b8d68a; }
 .debuff-slot { border-color: #bf727250; color: #e18f91; }
-.status-slot span { font-size: 13px; line-height: 1; }
+.status-slot-arrow { font-size: 13px; line-height: 1; }
+.status-slot > .status-effect { position: absolute; z-index: 1; inset: 0; display: flex; align-items: center; justify-content: center; gap: 7px; overflow: hidden; font-size: 10px; }
+.status-slot > .status-effect[hidden] { display: none; }
+.buff-slot > .status-effect { background: #27321b; color: #d0f09d; }
+.debuff-slot > .status-effect { background: #3a2024; color: #ffb0aa; }
+.status-effect-item { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 3px; }
+.status-effect-icon { font-size: 13px; line-height: 1; }
+.status-effect-count { font-size: 10px; line-height: 1; }
 .status-slot small { color: #b6b4b5; font-size: 7px; }
-.turn-order { display: flex; min-width: 0; flex-direction: column; gap: 7px; }
+.turn-order { position: relative; display: flex; min-width: 0; flex-direction: column; gap: 7px; }
 .turn-order-slots { display: flex; width: 100%; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 3px; padding: 10px 0 4px; perspective: 700px; }
 .turn-slot { display: grid; width: min(22%, 74px); min-width: 0; min-height: 96px; flex: 0 1 74px; align-content: center; justify-items: center; gap: 5px; padding: 8px 3px; border: 1px solid #ffffff1b; border-radius: 12px; background: linear-gradient(145deg, #171a23, #0f1219); color: var(--text); text-align: center; transform-origin: center 115%; transition: scale .16s ease, border-color .16s ease, background .16s ease; }
 .turn-slot:nth-child(1) { transform: rotate(-4deg) translateY(4px); }
@@ -308,9 +324,50 @@ button.turn-slot:hover, button.turn-slot:focus-visible, .enemy-turn-slot[role="b
 .slot-content { display: grid; min-width: 0; justify-items: center; gap: 4px; margin-top: 5px; }
 .slot-icon { color: var(--gold-bright); font-size: 23px; line-height: 1; }
 .enemy-turn-slot .slot-icon { color: #e08d90; }
-.battle-skills { position: relative; display: grid; gap: 11px; }
+.battle-skills { position: relative; display: grid; min-height: 150px; gap: 11px; }
+.tutorial-dialogue-in-skills { position: absolute; z-index: 15; inset: 0; }
+.tutorial-dialogue-in-field { position: relative; z-index: 14; width: 100%; }
+.is-tutorial-highlight { position: relative; z-index: 20; outline: 2px solid #f0d39b !important; outline-offset: 3px; box-shadow: 0 0 0 6px #e8bb6d30, 0 0 22px #f0d39b99 !important; animation: tutorial-cue-pulse 900ms ease-in-out infinite alternate; }
+.is-tutorial-enlarged { position: relative; z-index: 12; scale: 1.16 !important; box-shadow: 0 0 22px #f0d39b99 !important; transition: scale 180ms ease; }
+.dungeon-map-exit.is-tutorial-highlight { filter: drop-shadow(0 0 8px #f0d39b); }
+@keyframes tutorial-cue-pulse { to { filter: brightness(1.3); } }
+.dungeon-map-overlay { position: absolute; z-index: 13; inset: 0; display: grid; align-content: center; justify-items: center; gap: 9px; overflow: hidden; padding: 10px; border: 1px solid #29334d; border-radius: 13px; background: #090c17; box-shadow: 0 12px 32px #000b; }
+.dungeon-map-scroll { width: 100%; overflow-x: auto; scrollbar-color: #3b4662 #101421; scrollbar-width: thin; }
+.dungeon-map-choice-overlay { position: absolute; z-index: 13; inset: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow: hidden; padding: 10px; border: 1px solid #29334d; border-radius: 13px; background: #090c17; box-shadow: 0 12px 32px #000b; }
+.dungeon-map-choice-overlay.has-tutorial-dialogue { right: 0; bottom: auto; height: 230px; grid-template-columns: minmax(0, 1fr); overflow: visible; }
+.dungeon-map-choice { display: grid; min-width: 0; align-content: center; justify-items: center; gap: 9px; padding: 10px 6px; border: 1px solid #ffffff20; border-radius: 10px; background: linear-gradient(145deg, #191c25, #12141b); color: #c5c6cf; font: 11px "Malgun Gothic", sans-serif; text-align: center; cursor: pointer; }
+.dungeon-map-choice > span:first-child { color: #8d99b2; font-size: 18px; }
+.dungeon-map-choice:hover, .dungeon-map-choice:focus-visible { border-color: #536cb9; background: #172044; color: #e2e8ff; outline: none; }
+.dungeon-map { position: relative; display: grid; width: 396px; min-width: 396px; margin: 0 auto; grid-template-columns: repeat(11, 36px); grid-template-rows: repeat(3, 34px); justify-content: center; row-gap: 3px; padding: 4px 0; }
+.dungeon-map-connections { position: absolute; z-index: 0; inset: 4px 0; width: 100%; height: 108px; overflow: visible; }
+.dungeon-map-connections path { fill: none; stroke: #39445f; stroke-width: 2; stroke-linecap: round; }
+.dungeon-map-start { z-index: 1; display: grid; width: 30px; height: 108px; grid-column: 1; grid-row: 1 / 4; place-items: center; justify-self: center; border: 2px solid #214eff; border-radius: 8px; background: #111d71; box-shadow: inset 0 0 14px #214eff44, 0 0 12px #153dff33; }
+.dungeon-map-start > span { color: #4385ff; font: 900 25px/1 Arial, sans-serif; filter: drop-shadow(0 0 4px #75a5ff); }
+.dungeon-map-node { z-index: 1; display: grid; width: 30px; height: 34px; place-self: center; border: 1px solid #394056; border-radius: 2px; background: linear-gradient(145deg, #242a3b, #171b29); box-shadow: inset 0 0 0 2px #0e111a; }
+.dungeon-map-node[data-column="2"] { grid-column: 2; }
+.dungeon-map-node[data-column="3"] { grid-column: 3; }
+.dungeon-map-node[data-column="4"] { grid-column: 4; }
+.dungeon-map-node[data-column="5"] { grid-column: 5; }
+.dungeon-map-node[data-column="6"] { grid-column: 6; }
+.dungeon-map-node[data-column="7"] { grid-column: 7; }
+.dungeon-map-node[data-column="8"] { grid-column: 8; }
+.dungeon-map-node[data-column="9"] { grid-column: 9; }
+.dungeon-map-node[data-column="10"] { grid-column: 10; }
+.dungeon-map-node[data-row="1"] { grid-row: 1; }
+.dungeon-map-node[data-row="2"] { grid-row: 2; }
+.dungeon-map-node[data-row="3"] { grid-row: 3; }
+.dungeon-map-exit { position: relative; z-index: 1; display: flex; width: 28px; height: 30px; grid-column: 11; grid-row: 2; align-items: flex-end; justify-content: flex-end; gap: 1px; overflow: hidden; justify-self: center; }
+.dungeon-map-exit i { display: block; width: 8px; height: 9px; background: #a50f38; box-shadow: 0 0 5px #bd1646; }
+.dungeon-map-exit i:nth-child(2) { height: 16px; }
+.dungeon-map-exit i:nth-child(3) { height: 23px; }
+.battle-screen.is-map-open .battle-interface-content { margin-top: 0; }
+.battle-screen.is-map-open .turn-order { min-height: 150px; }
+.battle-screen.is-map-open .enemy-fighter .fighter-health-track > .health-fill { background: linear-gradient(90deg, #555963, #a0a4ad); }
+.battle-screen.is-map-open #battle-enemy-health { visibility: hidden; }
+.battle-screen.is-map-open .battle-skills { min-height: 150px; }
 .battle-skills > h3 { margin: 0; color: var(--text); font-family: "Malgun Gothic", serif; font-size: 15px; }
 .battle-math-overlay { position: absolute; z-index: 12; right: 0; bottom: 0; left: 0; display: grid; align-content: center; gap: 9px; overflow-y: auto; padding: 12px; border: 1px solid #d4ad6870; border-radius: 13px; background: #10121bf5; box-shadow: 0 12px 32px #000b; }
+.battle-math-overlay.has-tutorial-dialogue { align-content: start; }
 .battle-math-overlay h3 { margin: 0; color: var(--gold-bright); font: 700 12px "Malgun Gothic", serif; text-align: center; }
 .battle-math-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .battle-math-option { display: grid; min-width: 0; min-height: 82px; align-content: center; gap: 5px; padding: 9px; border: 1px solid #d4ad6840; border-radius: 10px; background: linear-gradient(145deg, #191c25, #12141b); color: var(--text); text-align: left; cursor: pointer; }
@@ -322,7 +379,8 @@ button.turn-slot:hover, button.turn-slot:focus-visible, .enemy-turn-slot[role="b
 .battle-skill-group h4 { display: grid; width: 24px; flex: 0 0 24px; place-items: center; margin: 0; color: #c6a66f; font-family: "Malgun Gothic", serif; font-size: 12px; }
 .battle-skill-group h4 span { color: var(--gold-bright); font-size: 18px; line-height: 1; }
 .battle-skill-icons { display: flex; flex-wrap: wrap; gap: 9px; }
-.battle-start-notice { position: absolute; z-index: 9; inset: 0; display: grid; place-items: center; overflow: hidden; margin: 0; border: 1px solid #ffffff28; border-radius: 13px; background: #10121bf2; color: #11131a; font-family: "Malgun Gothic", serif; font-size: 20px; font-weight: 900; letter-spacing: .12em; cursor: pointer; }
+.battle-start-notice { position: absolute; z-index: 30; inset: 0; display: grid; place-items: center; overflow: hidden; margin: 0; border: 1px solid #ffffff28; border-radius: 13px; background: #10121bf2; color: #11131a; font-family: "Malgun Gothic", serif; font-size: 20px; font-weight: 900; letter-spacing: .12em; cursor: pointer; }
+.battle-turn-overlay { position: absolute; z-index: 10; inset: 0; border-radius: 13px; background: #0009; }
 .battle-start-notice:hover, .battle-start-notice:focus-visible { border-color: #f4f4f5a8; outline: none; }
 .battle-start-emblem { position: absolute; top: 50%; left: 50%; width: min(100%, 260px); height: auto; overflow: visible; pointer-events: none; transform: translate(-50%, -50%); }
 .battle-start-emblem .emblem-solid { fill: #f4f4f5; }
@@ -333,7 +391,7 @@ button.turn-slot:hover, button.turn-slot:focus-visible, .enemy-turn-slot[role="b
 @keyframes selected-skill-ring { to { transform: rotate(1turn); } }
 .battle-skill-glyph { position: relative; z-index: 1; filter: brightness(.68); transform: translateY(-8px); transition: transform .16s ease; }
 .battle-skill-stat { position: absolute; right: 1px; bottom: 3px; left: 1px; color: #c7c2b7; font: bold 11px/1 Consolas, "Malgun Gothic", sans-serif; text-align: center; white-space: nowrap; }
-.battle-skill-icon[data-battle-skill="barrier"] .battle-skill-stat { color: #a9c6ee; }
+.battle-skill-icon[data-skill-type="S"][data-skill-number="1"] .battle-skill-stat { color: #a9c6ee; }
 .battle-skill-icon.on-cooldown { cursor: not-allowed; }
 .battle-skill-icon.on-cooldown::after { position: absolute; z-index: 2; inset: 0; border-radius: inherit; background: #080a10a8; content: ''; }
 .battle-skill-icon.on-cooldown .battle-skill-glyph { transform: translateY(4px); }
@@ -341,13 +399,24 @@ button.turn-slot:hover, button.turn-slot:focus-visible, .enemy-turn-slot[role="b
 .battle-skill-icon:hover, .battle-skill-icon:focus-visible { transform: translateY(-2px); border-color: var(--gold-bright); background: #30271d; outline: none; }
 .battle-skill-icon:active { transform: scale(.96); }
 .battle-skill-detail { position: absolute; z-index: 8; top: 0; right: 0; left: 0; display: flex; max-height: min(40vh, 220px); align-items: center; gap: 12px; overflow: auto; margin: 0; padding: 13px 14px; border: 1px solid #d4ad6870; border-radius: 11px; background: #211d18f5; box-shadow: 0 10px 28px #0009; cursor: pointer; animation: skill-detail-in .18s ease-out; }
-.character-skill-detail { inset: -1px; max-height: none; border-radius: 13px; background: #211d18; }
+.battle-interaction-detail { display: grid; align-items: stretch; gap: 10px; }
+.battle-skill-detail-main { display: flex; min-width: 0; align-items: center; gap: 12px; }
+.character-skill-detail { inset: -1px; display: grid; max-height: none; align-items: stretch; gap: 10px; border-radius: 13px; background: #211d18; }
+.skill-reward-description { display: grid; align-items: stretch; gap: 10px; }
 .skill-detail-preview { position: relative; display: grid; width: 48px; height: 48px; flex: 0 0 48px; place-items: center; overflow: hidden; border: 1px solid #d4ad6845; border-radius: 12px; background: linear-gradient(145deg, #24232a, #11131a); color: var(--gold-bright); }
 .skill-detail-preview .battle-skill-stat { text-align: center; }
 .battle-skill-detail-copy { min-width: 0; flex: 1; }
 .battle-skill-detail strong { color: var(--gold-bright); font-family: "Malgun Gothic", serif; font-size: 13px; }
 .skill-detail-level { margin-right: 6px; color: #bca171; font: 10px Consolas, monospace; vertical-align: 1px; }
 .battle-skill-detail p { margin: 6px 0 0; color: #c3c1c5; font-size: 12px; line-height: 1.65; word-break: keep-all; }
+.related-effect-details { display: grid; gap: 7px; padding-top: 8px; border-top: 1px solid #d4ad6840; }
+.related-effect-item { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 2px 8px; }
+.related-effect-item.is-nested { margin-left: 12px; padding-left: 9px; border-left: 1px solid #d4ad6860; }
+.related-effect-icon { grid-row: 1 / 3; color: var(--gold-bright); font-size: 16px; text-align: center; }
+.related-effect-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; }
+.related-effect-heading > strong { color: var(--gold-bright); font: 700 11px "Malgun Gothic", serif; }
+.related-effect-category { color: #bca171; font: 9px "Malgun Gothic", sans-serif; }
+.related-effect-item > p { grid-column: 2; margin: 0; color: #c3c1c5; font-size: 10px; line-height: 1.5; word-break: keep-all; }
 .victory-screen { display: flex; width: 100%; min-height: calc(100svh - 80px); flex: 1 0 auto; flex-direction: column; align-self: stretch; padding: 20px 0 max(8px, env(safe-area-inset-bottom)); }
 .victory-heading { padding-top: 14px; text-align: center; }
 .victory-heading h2 { margin: 3px 0 0; color: #f5f0e7; font: 800 30px "Malgun Gothic", serif; letter-spacing: .12em; }
