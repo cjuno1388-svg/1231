@@ -91,6 +91,7 @@ const battleEnemySymbol = document.querySelector('#battle-enemy-symbol');
 const battleEnemyName = document.querySelector('#battle-enemy-name');
 const battleEnemyHealth = document.querySelector('#battle-enemy-health');
 const battleEnemyMeter = document.querySelector('#battle-enemy-meter');
+const battleTurnCount = document.querySelector('#battle-turn-count');
 const enemyBarrierIndicator = document.querySelector('#enemy-barrier-indicator');
 const enemyCombatFloat = document.querySelector('#enemy-combat-float');
 const battleTurnOrder = document.querySelector('#turn-order-slots');
@@ -180,12 +181,12 @@ const tutorialSteps = [
   { title: '', text: '일단 카드를 사용해 봅시다.', dialogueTarget: 'field', showSkills: true },
   { title: '', text: '사용할 카드를 선택해 행동 칸에 배치하세요.', dialogueTarget: 'field', showSkills: true, cueSelector: '.battle-skills .battle-skill-icon:not(.skill-reward-preview)' },
   { title: '', text: '카드를 사용하려면 문제를 풀어야 합니다.', dialogueTarget: 'math', showSkills: true },
-  { title: '', text: '문제의 답은 0.5 ~ 2의 수치이며, 답에 따라 배율이 적용됩니다. 배율은 높을수록 좋지만,', dialogueTarget: 'math', showSkills: true },
-  { title: '', text: '낮은 배율엔 부가효과가 있습니다. 상황에 맞게 쓰시면 됩니다.', dialogueTarget: 'math', showSkills: true },
+  { title: '', text: '문제의 답은 0.5 ~ 2의 수치이며, 답에 따라 배율이 적용됩니다.', dialogueTarget: 'math', showSkills: true },
+  { title: '', text: '배율은 높을수록 좋지만, 낮은 배율엔 부가효과가 있습니다. 상황에 맞게 쓰시면 됩니다.', dialogueTarget: 'math', showSkills: true },
   { title: '', text: '데미지는 {(시전자의 공격력*카드 위력)/대상의 방어력}*난수(0.8~1)*배율로 계산됩니다.', dialogueTarget: 'math', showSkills: true },
-  { title: '', text: '가장 배율이 높은 답을 선택해 봅시다.', dialogueTarget: 'math', showSkills: true, cueSelector: 'highest-multiplier' },
+  { title: '', text: '일단 가장 배율이 높은 답을 선택해 봅시다.', dialogueTarget: 'math', showSkills: true, cueSelector: 'highest-multiplier' },
   { title: '', text: '필드 위의 카드는 왼쪽에서 오른쪽으로 발동하며, 순서는 당신과 적의 스피드로 결정됩니다.', dialogueTarget: 'field', cueSelector: '.turn-order-slots' },
-  { title: '', text: '카드를 사용하면 쿨타임에 들어갑니다. 카드의 레벨은 쿨타임을 의미하며, 턴마다 1씩 줄어듭니다.', dialogueTarget: 'field', showSkills: true, cueSelector: '#battle-skill-detail-level', detailSkill: 'basic' },
+  { title: '', text: '카드를 사용하면 쿨타임에 들어갑니다. 카드의 레벨은 쿨타임과 난이도를 의미하며, 쿨타임은 턴마다 1씩 줄어듭니다.', dialogueTarget: 'field', showSkills: true, cueSelector: '#battle-skill-detail-level', detailSkill: 'basic' },
   { title: '', text: '카드의 숫자를 둘러봅시다.', dialogueTarget: 'field', showSkills: true },
   { title: '', text: '공격 카드의 숫자는 위력, 특수 카드의 숫자는 배리어의 수를 표시합니다.', dialogueTarget: 'field', showSkills: true },
   { title: '', text: '아무 숫자도 없는 카드는 버프나 디버프를 부여하는 카드입니다.', dialogueTarget: 'field', showSkills: true },
@@ -193,14 +194,15 @@ const tutorialSteps = [
   { title: '', text: '기본적인 설명이 끝났으니 슬라임을 처리해 봅시다.', dialogueTarget: 'field', showSkills: true },
   { title: '', text: '잘 하셨습니다.', dialogueTarget: 'reward' },
   { title: '', text: '적을 처치하면 보상이 나옵니다. 둘 중 하나를 선택해 봅시다.', dialogueTarget: 'reward', cueSelector: '.skill-reward-option' },
-  { title: '', text: '이게 답니다. 나머지는 맞아가면서 배워보세요.' },
+  { title: '', text: '게임을 클리어하면 (스테이지*20 + 수집한 수집한 골드/3 + 처치한 적의 수*4 - 전투에 사용한 턴 수*2)의 스코어가 나옵니다.' },
+  { title: '', text: '이게 답니다. 나머지는 맞으면서 배우세요. 그게 더 빠릅니다.' },
 ];
 
 const characterStats = {
-  1: { name: '기사', listDescription: '균형 잡힌 유틸', description: '가장 무난합니다. 기본 스탯이 높지만, 제약도, 특별한 것도 없습니다.', symbol: '✦', basicSkillType: 'A', basicSkillNumber: 1, health: 40, attack: 10, defense: 10, speed: 10 },
-  2: { name: '마법사', listDescription: '화력이 센 딜러', description: '화력이 매우 세며, 기술의 시전 난이도가 낮아집니다. 대신 방어력과 스피드가 낮습니다.', symbol: '◇', basicSkillType: 'A', basicSkillNumber: 2, health: 30, attack: 17, defense: 7, speed: 5 },
-  3: { name: '수호자', listDescription: '단단한 탱커', description: '맷집이 아주 세며, hp가 최대일 때 1의 체력으로 공격을 버팁니다. 대신 공격과 스피드가 낮습니다.', symbol: '☾', basicSkillType: 'A', basicSkillNumber: 3, health: 50, attack: 7, defense: 13, speed: 5 },
-  4: { name: '아처', listDescription: '빠른 암살자', description: '스피드가 아주 높고, 기술이 빗나가지 않으며, 스피드에 비례하여 일정 확률로 공격을 회피합니다. 대신 기술의 시전 난이도가 높아지고, 체력과 방어력이 가장 낮습니다.', symbol: '♧', basicSkillType: 'A', basicSkillNumber: 4, health: 25, attack: 11, defense: 5, speed: 15 },
+  1: { name: '기사', listDescription: '균형 잡힌 유틸', description: '가장 무난합니다. 기본 스탯이 높지만, 제약도, 특별한 것도 없습니다.', symbol: '✦', basicSkillType: 'A', basicSkillNumber: 1, health: 400, attack: 100, defense: 100, speed: 100 },
+  2: { name: '마법사', listDescription: '화력이 센 딜러', description: '화력이 매우 세며, 기술의 시전 난이도가 낮아집니다. 대신 방어력과 스피드가 낮습니다.', symbol: '◇', basicSkillType: 'A', basicSkillNumber: 2, health: 300, attack: 170, defense: 70, speed: 50 },
+  3: { name: '수호자', listDescription: '단단한 탱커', description: '맷집이 아주 세며, hp가 최대일 때 1의 체력으로 공격을 버팁니다. 대신 공격과 스피드가 낮습니다.', symbol: '☾', basicSkillType: 'A', basicSkillNumber: 3, health: 500, attack: 80, defense: 130, speed: 40 },
+  4: { name: '아처', listDescription: '빠른 암살자', description: '스피드가 아주 높고, 기술이 빗나가지 않으며, 스피드에 비례하여 일정 확률로 공격을 회피합니다. 대신 기술의 시전 난이도가 높아지고, 체력과 방어력이 가장 낮습니다.', symbol: '♧', basicSkillType: 'A', basicSkillNumber: 4, health: 250, attack: 110, defense: 50, speed: 150 },
 };
 
 function renderCharacterCardDescriptions() {
@@ -219,13 +221,35 @@ function renderCharacterCardDescriptions() {
 renderCharacterCardDescriptions();
 
 const enemyStats = {
-  name: '슬라임',
-  symbol: '◉',
-  health: 30,
-  attack: 8,
-  defense: 8,
-  speed: 8,
+  normal: {
+    1:{
+      name: '슬라임',
+      symbol: '◉',
+      health: characterStats[2].attack*3+180,
+      attack: 80,
+      defense: 80,
+      speed: 80,
+      turn: {
+        turncount: 1,
+        1:{
+          group1: [{ skillType: 'S', skillNumber: 1 }, { skillType: 'A', skillNumber: 1 }],
+          group2: [{ skillType: 'S', skillNumber: 3 }, { skillType: 'A', skillNumber: 1 }],
+        },
+        2: {
+          group1: [{ skillType: 'S', skillNumber: 4 }, { skillType: 'S', skillNumber: 2 }],
+          group2: [{ skillType: 'S', skillNumber: 5 }, { skillType: 'A', skillNumber: 3 }],
+        },
+        3: {
+          group1: [{ skillType: 'A', skillNumber: 1 }, { skillType: 'A', skillNumber: 3 }],
+        },
+        4: {
+          group1: [{ skillType: 'S', skillNumber: 1 }, { skillType: 'S', skillNumber: 5  }],
+        },
+      }
+    }
+  }
 };
+const activeEnemyStats = enemyStats.normal[1];
 
 const skillDefinitions = {
   A: {
@@ -235,9 +259,11 @@ const skillDefinitions = {
       category: 1,
       difficulty: 1,
       icon: '⚔',
-      description: '세번 공격 후 6 배리어 획득',
-      power: 3,
-      barrierValue: 6,
+      description: '세번 공격 후 카드 위력만큼 배리어 획득',
+      power: 30,
+      get barrierValue() {
+        return this.power;
+      },
       hitCount: 3,
       level: 1,
       cooldownTurns: 1,
@@ -248,11 +274,13 @@ const skillDefinitions = {
       category: 3,
       difficulty: 1,
       icon: '🔥',
-      description: '공격 후 상대에게 2 화상 부여',
-      power: 12,
+      description: '공격 후 상대에게 (카드 위력 ÷ 40) 화상 부여',
+      power: 120,
       barrierValue: 0,
-      hitCount: 1,
-      effectsOnHit: [{ statusType: 'D', statusNumber: 2, stacks: 2 }],
+      hitCount: 1, 
+      get effectsOnHit() {
+        return [{ statusType: 'D', statusNumber: 2, stacks: this.power*0.025 }];
+      },
       level: 1,
       cooldownTurns: 1,
     },
@@ -263,7 +291,7 @@ const skillDefinitions = {
       difficulty: 1,
       icon: '✝',
       description: '공격.',
-      power: 7,
+      power: 70,
       barrierValue: 0,
       hitCount: 1,
       level: 1,
@@ -276,7 +304,7 @@ const skillDefinitions = {
       difficulty: 1,
       icon: '➶',
       description: '회피 불가, 두번 공격',
-      power: 7,
+      power: 70,
       barrierValue: 0,
       hitCount: 2,
       level: 1,
@@ -289,7 +317,7 @@ const skillDefinitions = {
       difficulty: 2,
       icon: '↻',
       description: '5번 공격',
-      power: 2,
+      power: 20,
       barrierValue: 0,
       hitCount: 5,
       level: 2,
@@ -299,14 +327,14 @@ const skillDefinitions = {
       number: 6,
       name: '버스트',
       category: 2,
-      difficulty: 2,
+      difficulty: 3,
       icon: '💥',
       description: '공격',
-      power: 30,
+      power: 240,
       barrierValue: 0,
       hitCount: 1,
-      level: 4,
-      cooldownTurns: 4,
+      level: 3,
+      cooldownTurns: 3,
     },
     7: {
       number: 7,
@@ -315,7 +343,7 @@ const skillDefinitions = {
       difficulty: 3,
       icon: '🗡',
       description: '공격 시 상대에게 2 출혈 부여',
-      power: 14,
+      power: 140,
       barrierValue: 0,
       hitCount: 1,
       effectsOnHit: [{ statusType: 'D', statusNumber: 1, stacks: 4 }],
@@ -329,7 +357,7 @@ const skillDefinitions = {
       difficulty: 1,
       icon: '💢',
       description: '공격',
-      power: 7,
+      power: 70,
       barrierValue: 0,
       hitCount: 1,
       level: 1,
@@ -344,9 +372,9 @@ const skillDefinitions = {
       category: 4,
       difficulty: 1,
       icon: '🛡️',
-      description: '7 배리어 획득',
+      description: '70 배리어 획득',
       power: 0,
-      barrierValue: 7,
+      barrierValue: 70,
       hitCount: 1,
       level: 1,
       cooldownTurns: 1,
@@ -356,20 +384,20 @@ const skillDefinitions = {
       effectType: 'heal',
       name: '힐',
       category: 5,
-      difficulty: 2,
+      difficulty: 1,
       icon: '✚',
-      description: 'HP 5 회복',
-      healAmount: 5,
+      description: 'HP 50 회복',
+      healAmount: 50,
       power: 0,
       barrierValue: 0,
       hitCount: 1,
-      level: 2,
-      cooldownTurns: 2,
+      level: 1,
+      cooldownTurns: 1,
     },
     3: {
       number: 3,
       effectType: 'status',
-      name: '단조',
+      name: '연마',
       category: 1,
       difficulty: 3,
       icon: '🛠',
@@ -435,36 +463,36 @@ const statusDefinitions = {
       number: 1,
       name: '출혈',
       icon: '🩸',
-      description: '턴 종료 시 (4 × 상태 중첩 수)의 고정 피해를 받음',
+      description: '턴 종료 시 (40 × 상태 중첩 수)의 고정 피해를 받음',
       tick: 'turnEnd',
-      damagePerStack: 4,
+      damagePerStack: 40,
       decayPerTurnEnd: 1,
     },
     2: {
       number: 2,
       name: '화상',
       icon: '🔥',
-      description: '상태가 지속되는 동안 스킬 위력이 고정 2 감소. 턴 종료 시 (3 × 상태 중첩 수)의 고정 피해를 받음',
+      description: '상태가 지속되는 동안 스킬 위력이 고정 2 감소. 턴 종료 시 (30 × 상태 중첩 수)의 고정 피해를 받음',
       tick: 'turnEnd',
-      damagePerStack: 3,
+      damagePerStack: 30,
       decayPerTurnEnd: 1,
     },
     3: {
       number: 3,
       name: '서리',
       icon: '❄',
-      description: '턴 종료 시 배리어와 hp에 (3 × 상태 중첩 수)의 고정 피해를 받음',
+      description: '턴 종료 시 배리어와 hp에 (30 × 상태 중첩 수)의 고정 피해를 받음',
       tick: 'turnEnd',
-      damagePerStack: 3,
+      damagePerStack: 30,
       decayPerTurnEnd: 1,
     },
     4: {
       number: 4,
       name: '마비',
       icon: '⚡',
-      description: '턴 종료 시  버프의 지속시간을 1 줄인 뒤, (2 × 상태 중첩 수) 만큼 hp 감소',
+      description: '턴 종료 시  버프의 지속시간을 1 줄인 뒤, (20 × 상태 중첩 수) 만큼 hp 감소',
       tick: 'turnEnd',
-      damagePerStack: 2,
+      damagePerStack: 20,
       decayPerTurnEnd: 1,
     },
   }
@@ -866,13 +894,18 @@ function createMathProblem(category, difficulty, answer) {
   }
 }
 
+function shuffleItems(items) {
+  const shuffledItems = [...items];
+  for (let index = shuffledItems.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffledItems[index], shuffledItems[swapIndex]] = [shuffledItems[swapIndex], shuffledItems[index]];
+  }
+  return shuffledItems;
+}
+
 function getMathAnswerOptions() {
   const answers = GAME_CONFIG.math.answerRangesTenths.map(([min, max]) => (min + Math.floor(Math.random() * (max - min + 1))) / 10);
-  for (let index = answers.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1));
-    [answers[index], answers[swapIndex]] = [answers[swapIndex], answers[index]];
-  }
-  return answers;
+  return shuffleItems(answers);
 }
 
 function showMathQuestion(difficulty) {
@@ -1300,6 +1333,13 @@ function applyStatusEffects(targetId, effects, multiplier = 1) {
   });
 }
 
+function getSkillUseTargets(skill, casterId) {
+  const targetId = skill.effectsOnUseTarget || 'player';
+  if (targetId === 'all') return ['player', 'enemy'];
+  if (casterId === 'player') return [targetId];
+  return [targetId === 'player' ? 'enemy' : targetId === 'enemy' ? 'player' : targetId];
+}
+
 function triggerStatusAttackEffects(attackerId, targetId) {
   getStatusEntries().forEach(({ type, number, definition }) => {
     const availableStacks = getStatusStacks(attackerId, type, number);
@@ -1462,7 +1502,7 @@ function resetCombatFloats() {
 function renderBattleScreen({ preservePlayerState = false } = {}) {
   resetCombatFloats();
   battleScreen.classList.remove('is-map-open');
-  battleTitle.textContent = '전투 연습';
+  battleTitle.textContent = '전투';
   battleEyebrow.textContent = 'TUTORIAL ENCOUNTER';
   battleLayout.hidden = false;
   battleTurnOrder.hidden = false;
@@ -1471,13 +1511,14 @@ function renderBattleScreen({ preservePlayerState = false } = {}) {
   battleSkillsSection.setAttribute('aria-label', '전투 기술');
   battleSkillGroups.forEach((group) => { group.hidden = false; });
   const player = characterStats[selectedCharacterId] || characterStats[1];
-  const enemyAttack = getBattleSkill('A', 8);
+  activeEnemyStats.turn.turncount = 1;
+  battleTurnCount.textContent = '1턴';
   battlePlayerSymbol.textContent = player.symbol;
   battleState.playerHealth = preservePlayerState ? Math.min(battleState.playerHealth, player.health) : player.health;
   battleState.playerMaxHealth = player.health;
   battleState.playerBarrier = 0;
-  battleState.enemyHealth = enemyStats.health;
-  battleState.enemyMaxHealth = enemyStats.health;
+  battleState.enemyHealth = activeEnemyStats.health;
+  battleState.enemyMaxHealth = activeEnemyStats.health;
   battleState.enemyBarrier = 0;
   battleState.resolving = false;
   battleState.resolved = false;
@@ -1494,16 +1535,13 @@ function renderBattleScreen({ preservePlayerState = false } = {}) {
   victoryScreen.hidden = true;
   battlePlayerMeter.setAttribute('aria-label', `${player.name} 체력`);
   battlePlayerMeter.setAttribute('aria-valuemax', player.health);
-  battleEnemySymbol.textContent = enemyStats.symbol;
-  battleEnemyName.textContent = enemyStats.name;
-  battleEnemyMeter.setAttribute('aria-label', `${enemyStats.name} 체력`);
-  battleEnemyMeter.setAttribute('aria-valuemax', enemyStats.health);
+  battleEnemySymbol.textContent = activeEnemyStats.symbol;
+  battleEnemyName.textContent = activeEnemyStats.name;
+  battleEnemyMeter.setAttribute('aria-label', `${activeEnemyStats.name} 체력`);
+  battleEnemyMeter.setAttribute('aria-valuemax', activeEnemyStats.health);
   updateBattleHealthBars();
   updateBattleStatusIndicators();
-  enemyActionSlots.forEach((slot) => {
-    slot.setAttribute('aria-label', `적 행동: ${enemyAttack.name}`);
-    slot.querySelector('.slot-icon').textContent = enemyAttack.icon;
-  });
+  configureEnemyActionsForTurn(activeEnemyStats.turn.turncount);
   const attackButton = document.querySelector('#basic-attack-skill');
   const basicSkill = getBattleSkill(player.basicSkillType, player.basicSkillNumber);
   setSkillIdentity(attackButton, player.basicSkillType, player.basicSkillNumber);
@@ -1538,20 +1576,7 @@ function renderBattleScreen({ preservePlayerState = false } = {}) {
     updateSkillCooldownButton(getSkillInstanceId(button));
   });
 
-  const playerActsFirst = player.speed > enemyStats.speed;
-  const possibleOrders = playerActsFirst
-    ? [
-      [playerActionSlots[0], playerActionSlots[1], enemyActionSlots[0], enemyActionSlots[1]],
-      [playerActionSlots[0], enemyActionSlots[0], playerActionSlots[1], enemyActionSlots[1]],
-      [playerActionSlots[0], enemyActionSlots[0], enemyActionSlots[1], playerActionSlots[1]],
-    ]
-    : [
-      [enemyActionSlots[0], enemyActionSlots[1], playerActionSlots[0], playerActionSlots[1]],
-      [enemyActionSlots[0], playerActionSlots[0], enemyActionSlots[1], playerActionSlots[1]],
-      [enemyActionSlots[0], playerActionSlots[0], playerActionSlots[1], enemyActionSlots[1]],
-    ];
-  const orderedSlots = possibleOrders[Math.floor(Math.random() * possibleOrders.length)];
-  orderedSlots.forEach((slot) => battleTurnOrder.append(slot));
+  configureBattleTurnOrder();
   hideBattleSkillDetail();
 }
 
@@ -2085,6 +2110,65 @@ function updateBattleStartNotice() {
   battleTurnOverlay.hidden = !battleState.resolving;
 }
 
+function configureEnemyActionsForTurn(turnCount) {
+  const turnConfig = activeEnemyStats.turn;
+  const turnNumber = ((turnCount - 1) % 4) + 1;
+  const skillGroups = turnConfig[turnNumber];
+  if (!skillGroups || typeof skillGroups !== 'object') {
+    throw new Error(`${activeEnemyStats.name} has no skill groups configured for turn ${turnNumber}.`);
+  }
+
+  const groupNames = Object.keys(skillGroups);
+  if (groupNames.length === 0) {
+    throw new Error(`${activeEnemyStats.name} has no skill groups configured for turn ${turnNumber}.`);
+  }
+
+  const selectedGroupName = groupNames[Math.floor(Math.random() * groupNames.length)];
+  const selectedGroup = skillGroups[selectedGroupName];
+  if (!Array.isArray(selectedGroup) || selectedGroup.length !== enemyActionSlots.length) {
+    throw new Error(`${activeEnemyStats.name} skill groups must contain ${enemyActionSlots.length} skills.`);
+  }
+
+  shuffleItems(selectedGroup).forEach((skillIdentity, index) => {
+    if (!skillIdentity || typeof skillIdentity.skillType !== 'string' || !Number.isInteger(skillIdentity.skillNumber)) {
+      throw new TypeError(`${activeEnemyStats.name} has an invalid skill configured for turn ${turnNumber}.`);
+    }
+
+    const skill = getBattleSkill(skillIdentity.skillType, skillIdentity.skillNumber);
+    if (!skill) {
+      throw new RangeError(`Unknown enemy skill: ${skillIdentity.skillType}${skillIdentity.skillNumber}`);
+    }
+
+    const slot = enemyActionSlots[index];
+    setSkillIdentity(slot, skillIdentity.skillType, skillIdentity.skillNumber);
+    slot.setAttribute('aria-label', `적 행동: ${skill.name}`);
+    slot.querySelector('.slot-icon').textContent = skill.icon;
+  });
+}
+
+function configureBattleTurnOrder() {
+  const player = characterStats[selectedCharacterId] || characterStats[1];
+  const playerActsFirst = player.speed > activeEnemyStats.speed;
+  const possibleOrders = playerActsFirst
+    ? [
+      [playerActionSlots[0], playerActionSlots[1], enemyActionSlots[0], enemyActionSlots[1]],
+      [playerActionSlots[0], enemyActionSlots[0], playerActionSlots[1], enemyActionSlots[1]],
+      [playerActionSlots[0], enemyActionSlots[0], enemyActionSlots[1], playerActionSlots[1]],
+    ]
+    : [
+      [enemyActionSlots[0], enemyActionSlots[1], playerActionSlots[0], playerActionSlots[1]],
+      [enemyActionSlots[0], playerActionSlots[0], enemyActionSlots[1], playerActionSlots[1]],
+      [enemyActionSlots[0], playerActionSlots[0], playerActionSlots[1], enemyActionSlots[1]],
+    ];
+  const previousOrder = [...battleTurnOrder.children];
+  const differentOrders = possibleOrders.filter((order) =>
+    order.some((slot, index) => slot !== previousOrder[index])
+  );
+  const availableOrders = differentOrders.length > 0 ? differentOrders : possibleOrders;
+  const orderedSlots = availableOrders[Math.floor(Math.random() * availableOrders.length)];
+  orderedSlots.forEach((slot) => battleTurnOrder.append(slot));
+}
+
 function calculateDamage(attacker, skill, target) {
   const defense = Math.max(1, target.defense);
   const randomFactor = GAME_CONFIG.battle.damageFactorMin + Math.random() * GAME_CONFIG.battle.damageFactorRange;
@@ -2128,9 +2212,34 @@ async function applyBattleSkillHits(targetKey, attacker, skill, target, multipli
 async function executeBattleAction(slot) {
   if (slot.classList.contains('enemy-turn-slot')) {
     if (battleState.playerHealth <= 0) return;
-    const skill = getBattleSkill('A', 8);
+    const identity = getSkillIdentity(slot);
+    const skill = identity ? getBattleSkill(identity.type, identity.number) : null;
+    if (!skill) return;
+
+    if (skill.effectType === 'status') {
+      getSkillUseTargets(skill, 'enemy').forEach((targetId) => {
+        applyStatusEffects(targetId, skill.effectsOnUse);
+      });
+      return;
+    }
+
+    if (skill.effectType === 'barrier') {
+      grantBattleBarrier('enemy', skill.barrierValue);
+      return;
+    }
+
+    if (skill.effectType === 'heal') {
+      const previousHealth = battleState.enemyHealth;
+      battleState.enemyHealth = Math.min(battleState.enemyMaxHealth, battleState.enemyHealth + skill.healAmount);
+      updateBattleHealthBars();
+      const recovered = battleState.enemyHealth - previousHealth;
+      if (recovered > 0) showCombatFloat('enemy', 'heal', recovered);
+      return;
+    }
+
     const player = characterStats[selectedCharacterId] || characterStats[1];
-    await applyBattleSkillHits('player', enemyStats, skill, player);
+    if (skill.power > 0) await applyBattleSkillHits('player', activeEnemyStats, skill, player);
+    if (skill.barrierValue > 0) grantBattleBarrier('enemy', skill.barrierValue);
     return;
   }
 
@@ -2157,16 +2266,15 @@ async function executeBattleAction(slot) {
   }
 
   if (skill.effectType === 'status') {
-    const targets = skill.effectsOnUseTarget === 'all'
-      ? ['player', 'enemy']
-      : [skill.effectsOnUseTarget || 'player'];
-    targets.forEach((target) => applyStatusEffects(target, skill.effectsOnUse, multiplier));
+    getSkillUseTargets(skill, 'player').forEach((targetId) => {
+      applyStatusEffects(targetId, skill.effectsOnUse, multiplier);
+    });
     return;
   }
 
   if (battleState.enemyHealth > 0 && skill.power > 0) {
     const player = characterStats[selectedCharacterId] || characterStats[1];
-    await applyBattleSkillHits('enemy', player, skill, enemyStats, multiplier);
+    await applyBattleSkillHits('enemy', player, skill, activeEnemyStats, multiplier);
   }
   if (skill.barrierValue > 0) grantBattleBarrier('player', skill.barrierValue * multiplier);
 }
@@ -2202,6 +2310,12 @@ async function startBattle() {
   await applyTurnEndStatuses();
   const battleEnded = battleState.playerHealth <= 0 || battleState.enemyHealth <= 0;
   const fullTurnCompleted = completedActions === orderedActions.length;
+  if (fullTurnCompleted && !battleEnded) {
+    activeEnemyStats.turn.turncount += 1;
+    battleTurnCount.textContent = `${activeEnemyStats.turn.turncount}턴`;
+    configureEnemyActionsForTurn(activeEnemyStats.turn.turncount);
+    configureBattleTurnOrder();
+  }
   if (fullTurnCompleted || battleState.enemyHealth <= 0) {
     reduceSkillCooldowns();
   }
@@ -2307,7 +2421,8 @@ enemyActionSlots.forEach((enemyActionSlot) => {
     });
     [...playerActionSlots, ...enemyActionSlots].forEach((slot) => slot.classList.remove('is-action-active', 'is-remove-armed'));
     enemyActionSlot.classList.add('is-action-active');
-    showBattleSkillDetail(getBattleSkill('A', 8));
+    const identity = getSkillIdentity(enemyActionSlot);
+    showBattleSkillDetail(identity ? getBattleSkill(identity.type, identity.number) : null);
   };
 
   enemyActionSlot.addEventListener('click', (event) => {

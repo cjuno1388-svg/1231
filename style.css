@@ -240,6 +240,7 @@ h1 { margin: 0; color: #f5f0e7; font-size: clamp(35px, 10.4vw, 47px); font-weigh
 .battle-topbar h2 { margin: 0; color: #f5f0e7; font-family: "Malgun Gothic", serif; font-size: 21px; }
 .battle-layout { display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding: 15px 12px; border: 1px solid #ffffff16; border-radius: 15px; background: radial-gradient(ellipse at center, #242533 0, #151720 70%); }
 .fighter-row { display: flex; width: 100%; flex-direction: row; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.battle-turn-count { align-self: center; padding: 5px 16px; border: 1px solid #d4ad6855; border-radius: 999px; background: #13151cf2; box-shadow: 0 3px 12px #0007; color: var(--gold-bright); font: 700 13px/1.2 "Malgun Gothic", serif; letter-spacing: .04em; }
 .battle-fighter { position: relative; display: flex; width: 50%; min-width: 0; flex: 1 1 0; flex-direction: column; align-items: center; padding: 7px 2px; text-align: center; }
 .enemy-fighter { position: relative; }
 .fighter-symbol { display: grid; width: clamp(48px, 14vw, 70px); height: clamp(48px, 14vw, 70px); place-items: center; border: 1px solid #d4ad6845; border-radius: 50%; background: radial-gradient(circle, #d4ad681a, #11131b 72%); color: var(--gold-bright); font-size: 28px; text-shadow: 0 0 18px #e8bb6d55; }
