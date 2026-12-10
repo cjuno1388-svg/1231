@@ -170,14 +170,14 @@ let selectedBattleSkillType = null;
 let selectedBattleSkillNumber = null;
 let selectedBattleSkillInstance = null;
 const tutorialSteps = [
-  { title: '', text: '기말고사 성적을 만회하기 위해 던전에 오신 것을 환영합니다.' },
+  { title: '', text: '던전에 오신 것을 환영합니다.' },
   { title: '', text: '던전에서는 각종 적이 들끓는 스케이지를 클리어해야 합니다.' },
   { title: '', text: '여기에서 시작해서...', cueSelector: '.dungeon-map-start' },
   { title: '', text: '여기까지가 한 스테이지입니다.', cueSelector: '.dungeon-map-exit' },
-  { title: '', text: '설명은 갖다 치우고, 일단 저 만만한 슬라임과 전투나 해 봅시다.' },
-  { title: '', text: '아래 선택지에서 몬스터와 전투할 경로를 선택해 봅시다.', dialogueTarget: 'choices', showChoices: true, cueSelector: '.dungeon-map-choice' },
-  { title: '', text: '필드에는 적의 행동 카드가 있습니다.', dialogueTarget: 'skills', enlargeSelector: '.enemy-turn-slot' },
-  { title: '', text: '여기에 당신의 카드를 배치합니다.', dialogueTarget: 'skills', enlargeSelector: '.player-turn-slot:not(.has-skill)' },
+  { title: '', text: '설명은 갖다 치우고, 일단 전투부터 해 봅시다.' },
+  { title: '', text: '경로를 선택하세요.', dialogueTarget: 'choices', showChoices: true, cueSelector: '.dungeon-map-choice' },
+  { title: '', text: '필드에는 적의 카드가 있습니다.', dialogueTarget: 'skills', enlargeSelector: '.enemy-turn-slot' },
+  { title: '', text: '그리고 여긴 당신의 카드를 배치하는 구역입니다.', dialogueTarget: 'skills', enlargeSelector: '.player-turn-slot:not(.has-skill)' },
   { title: '', text: '일단 카드를 사용해 봅시다.', dialogueTarget: 'field', showSkills: true },
   { title: '', text: '사용할 카드를 선택해 행동 칸에 배치하세요.', dialogueTarget: 'field', showSkills: true, cueSelector: '.battle-skills .battle-skill-icon:not(.skill-reward-preview)' },
   { title: '', text: '카드를 사용하려면 문제를 풀어야 합니다.', dialogueTarget: 'math', showSkills: true },
@@ -200,7 +200,7 @@ const tutorialSteps = [
 
 const characterStats = {
   1: { name: '기사', listDescription: '균형 잡힌 유틸', description: '가장 무난합니다. 기본 스탯이 높지만, 제약도, 특별한 것도 없습니다.', symbol: '✦', basicSkillType: 'A', basicSkillNumber: 1, health: 400, attack: 100, defense: 100, speed: 100 },
-  2: { name: '마법사', listDescription: '화력이 센 딜러', description: '화력이 매우 세며, 기술의 시전 난이도가 낮아집니다. 대신 방어력과 스피드가 낮습니다.', symbol: '◇', basicSkillType: 'A', basicSkillNumber: 2, health: 300, attack: 170, defense: 70, speed: 50 },
+  2: { name: '마법사', listDescription: '화력 센 딜러', description: '화력이 매우 세며, 기술의 시전 난이도가 낮아집니다. 대신 방어력과 스피드가 낮습니다.', symbol: '◇', basicSkillType: 'A', basicSkillNumber: 2, health: 300, attack: 170, defense: 70, speed: 50 },
   3: { name: '수호자', listDescription: '단단한 탱커', description: '맷집이 아주 세며, hp가 최대일 때 1의 체력으로 공격을 버팁니다. 대신 공격과 스피드가 낮습니다.', symbol: '☾', basicSkillType: 'A', basicSkillNumber: 3, health: 500, attack: 80, defense: 130, speed: 40 },
   4: { name: '아처', listDescription: '빠른 암살자', description: '스피드가 아주 높고, 기술이 빗나가지 않으며, 스피드에 비례하여 일정 확률로 공격을 회피합니다. 대신 기술의 시전 난이도가 높아지고, 체력과 방어력이 가장 낮습니다.', symbol: '♧', basicSkillType: 'A', basicSkillNumber: 4, health: 250, attack: 110, defense: 50, speed: 150 },
 };
