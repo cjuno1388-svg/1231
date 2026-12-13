@@ -314,6 +314,17 @@
               </div>
             </section>
           </div>
+          <section class="stage-map-overlay" id="stage-map-overlay" aria-label="스테이지 지도" hidden>
+            <div class="stage-map" id="adventure-map" role="group" aria-label="스테이지 지도. 파란 방패는 시작 지점에 있고, 카드 칸의 선택지로 앞으로 이동합니다.">
+              <div class="stage-map-zone stage-map-zone-start" data-stage-zone="start" aria-label="구역 1, 시작 지점"></div>
+              <div class="stage-map-zone stage-map-zone-path" data-stage-zone="path" aria-label="구역 2, 이동 경로"></div>
+              <div class="stage-map-zone stage-map-zone-corridor" data-stage-zone="corridor" aria-label="구역 3, 연결 통로"></div>
+              <div class="stage-map-zone stage-map-zone-plaza" data-stage-zone="plaza" aria-label="구역 4, 중앙 광장"></div>
+              <div class="stage-map-zone stage-map-zone-right" data-stage-zone="right" aria-label="구역 5, 우측 통로 및 출구"></div>
+            </div>
+            <p class="stage-map-status" id="adventure-map-status" aria-live="polite">시작 지점에 파란 방패가 있습니다. 카드 칸의 선택지로 이동하세요.</p>
+            <div class="stage-map-choices" id="stage-map-choices" role="group" aria-label="이동 선택지 카드 칸" data-align="spread"></div>
+          </section>
           </section>
           <section class="battle-skills" aria-label="전투 기술">
           <template id="battle-skill-button-template">
@@ -327,6 +338,7 @@
             <h4><span aria-hidden="true">⚔</span></h4>
             <div class="battle-skill-icons">
               <button class="battle-skill-icon" id="basic-attack-skill" type="button" data-skill-type="A" data-skill-number="1" aria-label="강타 설명 보기"><span class="battle-skill-glyph" aria-hidden="true">⚔</span><span class="battle-skill-stat" id="attack-skill-stat" aria-hidden="true"></span><span class="skill-cooldown" aria-hidden="true" hidden></span></button>
+              <button class="battle-skill-icon" id="temp-test-skill" type="button" data-skill-type="A" data-skill-number="9" aria-label="임시 검증 카드 설명 보기"><span class="battle-skill-glyph" aria-hidden="true">🧪</span><span class="battle-skill-stat" aria-hidden="true" hidden></span><span class="skill-cooldown" aria-hidden="true" hidden></span></button>
             </div>
           </div>
           <div class="battle-skill-group" data-skill-type="S">
@@ -334,6 +346,8 @@
             <div class="battle-skill-icons">
               <button class="battle-skill-icon" id="barrier-skill" type="button" data-skill-type="S" data-skill-number="1" aria-label="배리어 설명 보기"><span class="battle-skill-glyph" aria-hidden="true">🛡️</span><span class="battle-skill-stat" id="barrier-skill-stat" aria-hidden="true"></span><span class="skill-cooldown" aria-hidden="true" hidden></span></button>
               <button class="battle-skill-icon" id="heal-skill" type="button" data-skill-type="S" data-skill-number="2" aria-label="힐 설명 보기"><span class="battle-skill-glyph" aria-hidden="true">✚</span><span class="skill-cooldown" aria-hidden="true" hidden></span></button>
+              <button class="battle-skill-icon" id="power-up-skill" type="button" data-skill-type="S" data-skill-number="6" aria-label="위력 강화 설명 보기"><span class="battle-skill-glyph" aria-hidden="true">⬆</span><span class="battle-skill-stat" aria-hidden="true" hidden></span><span class="skill-cooldown" aria-hidden="true" hidden></span></button>
+              <button class="battle-skill-icon" id="power-down-skill" type="button" data-skill-type="S" data-skill-number="7" aria-label="위력 약화 설명 보기"><span class="battle-skill-glyph" aria-hidden="true">⬇</span><span class="battle-skill-stat" aria-hidden="true" hidden></span><span class="skill-cooldown" aria-hidden="true" hidden></span></button>
             </div>
           </div>
           <section class="dungeon-map-choice-overlay" id="dungeon-map-choice-overlay" role="group" aria-label="이벤트 선택" hidden>
