@@ -1281,6 +1281,66 @@ function showBattleMathQuestion(category, difficulty) {
   return choicePromise;
 }
 
+function showTreasureMathQuestion() {
+  const category = 3;
+  const difficulty = 2;
+  const answerOptions = getMathAnswerOptions();
+  const correctValue = answerOptions[0];
+  const problemData = createMathProblem(category, difficulty, correctValue);
+  battleMathHeading.textContent = `${mathCategoryNames[category]} · 난이도 ${difficulty} — 문제를 풀고 정답을 선택하세요.`;
+  battleMathOptions.replaceChildren();
+  const contentTop = battleInterfaceContent.getBoundingClientRect().top;
+  const questionTop = battleTurnOrder.getBoundingClientRect().top - contentTop;
+  battleMathOverlay.style.top = `${Math.max(0, questionTop)}px`;
+
+  const problem = document.createElement('div');
+  const prompt = document.createElement('span');
+  const equations = document.createElement('span');
+  const target = document.createElement('span');
+  problem.className = 'battle-math-problem';
+  prompt.className = 'battle-math-option-prompt';
+  prompt.textContent = formatMathNotation(problemData.prompt);
+  equations.className = 'battle-math-option-equations';
+  problemData.lines.forEach((line) => {
+    const equation = document.createElement('span');
+    equation.textContent = formatMathNotation(line);
+    equations.append(equation);
+  });
+  target.className = 'battle-math-option-target';
+  target.textContent = `${formatMathNotation(problemData.target)} = ?`;
+  problem.append(prompt, equations, target);
+  battleMathOptions.append(problem);
+
+  const choicePromise = new Promise((resolve) => {
+    answerOptions.forEach((value) => {
+      const option = document.createElement('button');
+      option.className = 'battle-math-option battle-math-answer';
+      option.type = 'button';
+      option.dataset.answer = String(value);
+      option.dataset.correct = String(value === correctValue);
+      option.textContent = formatMathNumber(value);
+      option.addEventListener('click', () => {
+        if (value !== correctValue) {
+          option.classList.add('is-wrong');
+          battleMathHeading.textContent = '틀렸습니다. 정답을 다시 선택하세요.';
+          option.focus();
+          setTimeout(() => option.classList.remove('is-wrong'), 600);
+          return;
+        }
+        battleMathOverlay.hidden = true;
+        battleMathOptions.replaceChildren();
+        resolve(value);
+      });
+      battleMathOptions.append(option);
+    });
+  });
+
+  battleMathOverlay.hidden = false;
+  battleMathOverlay.scrollTop = 0;
+  battleMathOptions.querySelector('button').focus();
+  return choicePromise;
+}
+
 function openTestPreview(screenName) {
   testModeActive = true;
   practiceModeActive = false;
@@ -2036,7 +2096,7 @@ function renderBattleScreen({ preservePlayerState = false } = {}) {
     });
   });
   if (!preservePlayerState) skillCooldowns.clear();
-  if (!preservePlayerState) battleState.cardPowerModifiers = { player: 0, enemy: 0 };
+  battleState.cardPowerModifiers = { player: 0, enemy: 0 };
   victoryScreen.hidden = true;
   battlePlayerMeter.setAttribute('aria-label', `${player.name} 체력`);
   battlePlayerMeter.setAttribute('aria-valuemax', player.health);
@@ -2771,7 +2831,7 @@ async function openTreasureChest() {
   openButton.hidden = true;
   overlay.hidden = true;
   battleSkillsSection.hidden = false;
-  await showBattleMathQuestion(3, 2);
+  await showTreasureMathQuestion();
   battleSkillsSection.hidden = true;
   overlay.hidden = false;
   if (Math.random() < 0.5) {
@@ -3523,6 +3583,7 @@ function returnToMainMenu() {
   tutorialBattlePhase = false;
   tutorialStep = 0;
   selectedCharacterId = null;
+  battleState.cardPowerModifiers = { player: 0, enemy: 0 };
   newAdventureButton.focus();
 }
 

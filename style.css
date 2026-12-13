@@ -398,6 +398,10 @@ button.turn-slot:hover, button.turn-slot:focus-visible, .enemy-turn-slot[role="b
 .battle-math-option-prompt { color: #aaa9ad; font: 10px "Malgun Gothic", sans-serif; }
 .battle-math-option-equations { display: grid; gap: 3px; overflow-wrap: anywhere; color: var(--text); font: 10px Consolas, "Malgun Gothic", monospace; }
 .battle-math-option-target { color: var(--gold-bright); font: 700 12px Consolas, "Malgun Gothic", monospace; }
+.battle-math-problem { display: grid; grid-column: 1 / -1; gap: 5px; padding: 10px; border: 1px solid #d4ad6840; border-radius: 10px; background: linear-gradient(145deg, #191c25, #12141b); text-align: center; }
+.battle-math-problem .battle-math-option-equations { justify-items: center; }
+.battle-math-answer { min-height: 52px; align-content: center; text-align: center; font: 700 16px Consolas, monospace; }
+.battle-math-option.is-wrong { border-color: #e0483e; background: #3a1d1d; }
 .battle-skill-group { display: flex; align-items: center; gap: 12px; padding: 4px 10px; border: 1px solid #ffffff14; border-radius: 13px; background: linear-gradient(145deg, #191c25eb, #12141bea); }
 .battle-skill-group h4 { display: grid; width: 24px; flex: 0 0 24px; place-items: center; margin: 0; color: #c6a66f; font-family: "Malgun Gothic", serif; font-size: 12px; }
 .battle-skill-group h4 span { color: var(--gold-bright); font-size: 18px; line-height: 1; }
