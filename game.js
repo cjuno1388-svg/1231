@@ -109,9 +109,16 @@ const battleState = {
   enemyBarrier: 0,
   statusStacks: { player: {}, enemy: {} },
   cardPowerModifiers: { player: 0, enemy: 0 },
+  goldAwarded: false,
   resolving: false,
   resolved: false,
 };
+let playerGold = 0;
+const VICTORY_REROLL_COST = 30;
+const CAMP_HEAL_COST = 24;
+const CAMP_HEAL_AMOUNT = 20;
+const CAMP_CARD_LIMIT = 15;
+const playerItems = [];
 const skillCooldowns = new Map();
 let skillInstanceId = 0;
 let battleSkillButtons = [...document.querySelectorAll('[data-skill-type][data-skill-number]')];
@@ -132,6 +139,9 @@ const defeatScreen = document.querySelector('#defeat-screen');
 const defeatReturnButton = document.querySelector('#defeat-return-button');
 const appScreens = [testScreen, characterScreen, detailScreen, modeScreen, tutorialScreen, battleScreen, victoryScreen, stageMapOverlay];
 const skillRewardOptions = document.querySelector('#skill-reward-options');
+const victoryGoldDisplay = document.querySelector('#victory-gold-display');
+const victoryMenuButton = document.querySelector('#open-victory-menu');
+const victoryRerollButton = document.querySelector('#victory-reroll-button');
 const skillRewardDescription = document.querySelector('#skill-reward-description');
 const rewardSkillDetailIcon = document.querySelector('#reward-skill-detail-icon');
 const rewardSkillDetailStat = document.querySelector('#reward-skill-detail-stat');
@@ -146,8 +156,124 @@ let selectedRewardSkillNumber = null;
 const resetDialog = document.querySelector('#reset-dialog');
 const openResetDialogButton = document.querySelector('#open-reset-dialog');
 const openBattleResetButton = document.querySelector('#open-battle-reset');
+const battleGoldDisplay = document.querySelector('#battle-gold-display');
+const battleMenuOverlay = document.querySelector('#battle-menu-overlay');
+const battleMenuCloseButton = document.querySelector('#battle-menu-close');
+const battleMenuGiveupButton = document.querySelector('#battle-menu-giveup');
+const battleMenuItems = document.querySelector('#battle-menu-items');
+let battleMenuReturnTarget = null;
 const cancelResetButton = document.querySelector('#cancel-reset');
 const confirmResetButton = document.querySelector('#confirm-reset');
+
+const PPT_EXIT_MS = 260;
+const pptReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function pptEnter(element) {
+  if (!element) return;
+  const token = (element._pptEnterToken || 0) + 1;
+  element._pptEnterToken = token;
+  element.classList.remove('ppt-enter');
+  void element.offsetWidth;
+  element.classList.add('ppt-enter');
+  window.setTimeout(() => {
+    if (element._pptEnterToken === token) element.classList.remove('ppt-enter');
+  }, pptReducedMotion.matches ? 30 : 460);
+}
+
+function pptExit(elements) {
+  const items = [...elements].filter(Boolean);
+  if (!items.length || pptReducedMotion.matches) return Promise.resolve();
+  items.forEach((item) => {
+    item.classList.remove('ppt-enter');
+    void item.offsetWidth;
+    item.classList.add('ppt-exit');
+  });
+  return new Promise((resolve) => window.setTimeout(() => {
+    items.forEach((item) => item.classList.remove('ppt-exit'));
+    resolve();
+  }, PPT_EXIT_MS));
+}
+
+function animateSwapChildren(container, nextChildren) {
+  const previousChildren = [...container.children];
+  if (!previousChildren.length || pptReducedMotion.matches) {
+    container.replaceChildren(...nextChildren);
+    return Promise.resolve();
+  }
+  const hadFocus = container.contains(document.activeElement);
+  previousChildren.forEach((child) => {
+    child.classList.remove('ppt-enter');
+    void child.offsetWidth;
+    child.classList.add('ppt-exit');
+  });
+  return new Promise((resolve) => window.setTimeout(() => {
+    container.replaceChildren(...nextChildren);
+    if (hadFocus) {
+      const focusable = container.querySelector('button:not([disabled])');
+      if (focusable) focusable.focus();
+    }
+    resolve();
+  }, PPT_EXIT_MS));
+}
+
+function updateGoldDisplay() {
+  document.querySelectorAll('.battle-gold-display').forEach((display) => {
+    display.textContent = `🪙 ${playerGold}`;
+  });
+}
+
+function awardBattleGold() {
+  if (battleState.goldAwarded) return 0;
+  battleState.goldAwarded = true;
+  const gained = Math.max(0, Math.floor(Number(activeEnemyStats?.gold) || 0));
+  playerGold += gained;
+  updateGoldDisplay();
+  return gained;
+}
+
+function renderBattleMenuItems() {
+  battleMenuItems.replaceChildren();
+  for (let index = 0; index < 6; index += 1) {
+    const slot = document.createElement('div');
+    slot.className = 'battle-menu-item';
+    const item = playerItems[index];
+    if (item) {
+      slot.classList.add('is-filled');
+      const icon = document.createElement('span');
+      icon.className = 'battle-menu-item-icon';
+      icon.textContent = item.icon || '';
+      const name = document.createElement('span');
+      name.textContent = item.name || '';
+      slot.append(icon, name);
+    }
+    battleMenuItems.append(slot);
+  }
+}
+
+function openBattleMenu(event) {
+  const trigger = event?.currentTarget || openBattleResetButton;
+  battleMenuReturnTarget = trigger;
+  document.querySelectorAll('.battle-menu-button').forEach((button) => {
+    button.setAttribute('aria-expanded', String(button === trigger));
+  });
+  battleMenuOverlay.hidden = false;
+  renderBattleMenuItems();
+  battleMenuCloseButton.focus();
+}
+
+async function closeBattleMenu() {
+  if (!battleMenuOverlay.hidden) await pptExit([battleMenuOverlay]);
+  battleMenuOverlay.hidden = true;
+  document.querySelectorAll('.battle-menu-button').forEach((button) => {
+    button.setAttribute('aria-expanded', 'false');
+  });
+  const returnTarget = battleMenuReturnTarget && document.contains(battleMenuReturnTarget)
+    ? battleMenuReturnTarget
+    : openBattleResetButton;
+  returnTarget.focus();
+}
+
+updateGoldDisplay();
 const detailTitle = document.querySelector('#detail-title');
 const detailDescription = document.querySelector('#detail-description');
 const detailSymbol = document.querySelector('#detail-symbol');
@@ -169,6 +295,7 @@ let tutorialBattlePhase = false;
 let tutorialResumeStep = 3;
 let tutorialMapChoicesRevealed = false;
 let tutorialSetupDialogueDismissed = false;
+let tutorialKillPromptDismissed = false;
 let resetDialogReturnTarget = openResetDialogButton;
 let selectedBattleSkillType = null;
 let selectedBattleSkillNumber = null;
@@ -228,7 +355,8 @@ const enemyStats = {
   normal: {
     1:{
       name: '튜토리얼 슬라임',
-      symbol: '◉1',
+      gold: 10,
+      symbol: '◉',
       get health() {
         return [Math.floor(characterStats[selectedCharacterId].attack * skillDefinitions[characterStats[selectedCharacterId].basicSkillType][characterStats[selectedCharacterId].basicSkillNumber].power / 40 + 180)];
       },
@@ -255,7 +383,8 @@ const enemyStats = {
     },
     2:{
       name: '슬라임',
-      symbol: '◉1',
+      gold: 15,
+      symbol: '◉',
       health: 2,
       attack: 80,
       defense: 80,
@@ -280,7 +409,8 @@ const enemyStats = {
     },
     3:{
       name: '스켈레톤 보병',
-      symbol: '◉123',
+      gold: 20,
+      symbol: '◉',
       health: 2,
       attack: 80,
       defense: 80,
@@ -305,7 +435,8 @@ const enemyStats = {
     },
     4:{
       name: '스켈레톤 궁병',
-      symbol: '◉123',
+      gold: 25,
+      symbol: '◉',
       health: 2,
       attack: 80,
       defense: 80,
@@ -330,7 +461,8 @@ const enemyStats = {
     },
     5:{
       name: '미믹',
-      symbol: 'ㅁ',
+      gold: 40,
+      symbol: '◉',
       health: 2,
       attack: 80,
       defense: 80,
@@ -357,7 +489,8 @@ const enemyStats = {
   elite: {
     1:{
       name: '엘리트 슬라임',
-      symbol: 'elite',
+      gold: 60,
+      symbol: '◉',
       health: 250,
       attack: 120,
       defense: 120,
@@ -382,7 +515,8 @@ const enemyStats = {
     },
     2:{
       name: '스켈레톤 장교',
-      symbol: 'elite123',
+      gold: 80,
+      symbol: '◉',
       health: 250,
       attack: 120,
       defense: 120,
@@ -407,7 +541,8 @@ const enemyStats = {
     },
     2:{
       name: '리치',
-      symbol: 'elite123',
+      gold: 100,
+      symbol: '◉',
       health: 250,
       attack: 120,
       defense: 120,
@@ -526,11 +661,12 @@ const skillDefinitions = {
       category: 2,
       difficulty: 3,
       icon: '💥',
-      description: '공격시 상대의 디버프 수 만큼 마비 부여',
+      description: '공격 시 연마 발동',
       power: 240,
       barrierValue: 0,
       hitCount: 1,
       level: 3,
+      skills:[{skillType: 'S', skillNumber: 3}],
       cooldownTurns: 3,
     },
     7: {
@@ -562,9 +698,9 @@ const skillDefinitions = {
     },
     9: {
       number: 9,
-      name: '임시 검증 카드',
+      name: '테스트 카드',
       category: 1,
-      difficulty: 1,
+      difficulty: 0,
       icon: '🧪',
       description: '시전 시 상대의 디버프 수만큼 자신의 디버프가 감소하고 상대의 배리어 수만큼 이 카드의 쿨타임이 감소하며, 공격 시 시전자의 버프 수만큼 상대의 디버프가 증가하고 배치 순서×30 만큼 배리어를 획득합니다.',
       power: 2,
@@ -574,11 +710,11 @@ const skillDefinitions = {
         { statusType: 'D', stacks: 'buffStacks.self' }
       ],
       effectsOnUse: [
-        { statusType: 'D', stacks: '-debuffStacks.opponent' },
+        { statusType: 'D', stacks: '-debuffStacks.opponent', target: 'self' },
         { skillType: 'A', skillNumber: 9, cooltime: '-barrierStacks.opponent' }
       ],
-      level: 3,
-      cooldownTurns: 3,
+      level: 5,
+      cooldownTurns: 5,
     },
   },
   S: {
@@ -622,7 +758,7 @@ const skillDefinitions = {
       power: 0,
       barrierValue: 0,
       hitCount: 1,
-      effectsOnUse: [{ statusType: 'B', statusNumber: 1, stacks: 4 }],
+      effectsOnUse: [{ statusType: 'B', statusNumber: 1, stacks: 4, target: 'self' }],
       level: 3,
       cooldownTurns: 3,
     },
@@ -637,8 +773,7 @@ const skillDefinitions = {
       power: 0,
       barrierValue: 0,
       hitCount: 1,
-      effectsOnUse: [{ statusType: 'D', statusNumber: 3, stacks: 4 }],
-      effectsOnUseTarget: 'all',
+      effectsOnUse: [{ statusType: 'D', statusNumber: 3, stacks: 4, target: 'all' }],
       stacksPerTrigger: 4,
       level: 3,
       cooldownTurns: 3,
@@ -654,8 +789,7 @@ const skillDefinitions = {
       power: 0,
       barrierValue: 0,
       hitCount: 1,
-      effectsOnUse: [{ statusType: 'D', statusNumber: 4, stacks: 3 }],
-      effectsOnUseTarget: 'enemy',
+      effectsOnUse: [{ statusType: 'D', statusNumber: 4, stacks: 3, target: 'opponent' }],
       level: 3,
       cooldownTurns: 3,
     },
@@ -670,8 +804,7 @@ const skillDefinitions = {
       power: 0,
       barrierValue: 0,
       hitCount: 1,
-      effectsOnUse: [{ powerModifier: 20 }],
-      effectsOnUseTarget: 'player',
+      effectsOnUse: [{ powerModifier: 20, target: 'self' }],
       level: 1,
       cooldownTurns: 1,
     },
@@ -686,8 +819,7 @@ const skillDefinitions = {
       power: 0,
       barrierValue: 0,
       hitCount: 1,
-      effectsOnUse: [{ powerModifier: -20 }],
-      effectsOnUseTarget: 'enemy',
+      effectsOnUse: [{ powerModifier: -20, target: 'opponent' }],
       level: 1,
       cooldownTurns: 1,
     },
@@ -701,7 +833,7 @@ const statusDefinitions = {
       icon: '🗡',
       description: '공격 시 상대에게 2 출혈 부여',
       trigger: 'onAttack',
-      stacksPerTrigger: 3,
+      stacksPerTrigger: 1,
       decayPerTurnEnd: 1,
       appliesStatusType: 'D',
       appliesStatusNumber: 1,
@@ -733,6 +865,7 @@ const statusDefinitions = {
       description: '턴 종료 시 배리어와 hp에 (30 × 상태 중첩 수)의 고정 피해를 받음',
       tick: 'turnEnd',
       damagePerStack: 30,
+      barrierValue: 40,
       decayPerTurnEnd: 1,
     },
     4: {
@@ -747,29 +880,52 @@ const statusDefinitions = {
   }
 };
 async function showVersusMessage(text) {
-  stageMapChoices.inert = true;
-  const vsMessage = document.createElement('div');
-  vsMessage.className = 'vs-message';
-  vsMessage.textContent = text;
-  battleScreen.appendChild(vsMessage);
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-  vsMessage.remove();
-  stageMapChoices.inert = false;
+  const overlay = document.createElement('div');
+  overlay.className = 'vs-overlay';
+  const banner = document.createElement('div');
+  banner.className = 'vs-banner';
+  const ring = document.createElement('span');
+  ring.className = 'vs-ring';
+  ring.setAttribute('aria-hidden', 'true');
+  const swords = document.createElement('span');
+  swords.className = 'vs-swords';
+  swords.textContent = '⚔';
+  swords.setAttribute('aria-hidden', 'true');
+  const label = document.createElement('p');
+  label.className = 'vs-banner-text';
+  label.textContent = text;
+  banner.append(ring, swords, label);
+  overlay.append(banner);
+  battleScreen.appendChild(overlay);
+  const fieldRect = document.querySelector('.fighter-row')?.getBoundingClientRect();
+  const overlayRect = overlay.getBoundingClientRect();
+  if (fieldRect && fieldRect.width > 0 && overlayRect.width > 0) {
+    banner.style.left = `${fieldRect.left + fieldRect.width / 2 - overlayRect.left}px`;
+    banner.style.top = `${fieldRect.top + fieldRect.height / 2 - overlayRect.top}px`;
+  }
+  await new Promise((resolve) => setTimeout(resolve, 2000));
+  await pptExit([overlay]);
+  overlay.remove();
 }
 
-async function loadBattleEvent(enemyCategory = 'normal') {
+async function loadBattleEvent(enemyCategory = 'normal', versusText = null) {
+  let isTutorialBattle = false;
   if (enemyCategory) {
-    const isTutorialBattle = tutorialActive && tutorialBattlePhase;
+    isTutorialBattle = tutorialActive && tutorialBattlePhase;
     const enemy = selectActiveEnemyStats(enemyCategory, isTutorialBattle ? 1 : null);
-    await showVersusMessage(`vs ${enemy.name}`);
+    versusText ??= `vs ${enemy.name}`;
   }
+  if (!stageMapOverlay.hidden) await pptExit([stageMapOverlay]);
   renderBattleScreen();
   tutorialScreen.hidden = true;
   stageMapOverlay.hidden = true;
   tutorialDialogueBox.hidden = true;
   modeScreen.hidden = true;
   battleScreen.hidden = false;
+  if (versusText) await showVersusMessage(versusText);
   if (tutorialActive && tutorialBattlePhase) renderTutorialStep();
+  pptEnter(battleLayout);
+  pptEnter(battleSkillsSection);
   openBattleResetButton.focus();
 }
 
@@ -834,7 +990,7 @@ function hideCharacterSkillDetail() {
   });
 }
 
-function showCharacterDetail(characterId) {
+async function showCharacterDetail(characterId) {
   hideCharacterSkillDetail();
   selectedCharacterId = characterId;
   const stats = characterStats[characterId];
@@ -873,15 +1029,18 @@ function showCharacterDetail(characterId) {
     meter.querySelector('span').style.width = `${Math.min(value / maximum, 1) * 100}%`;
   });
 
+  if (!characterScreen.hidden) await pptExit([characterScreen]);
   characterScreen.hidden = true;
   detailScreen.hidden = false;
   detailBackButton.focus();
 }
 
-function openTestMenu(clearRewards = true) {
+async function openTestMenu(clearRewards = true) {
   if (clearRewards) clearRewardSkills();
   testModeActive = true;
   practiceModeActive = false;
+  const exitingScreens = [homeHero, mainMenu, homeFooter, ...appScreens].filter((screen) => screen && !screen.hidden);
+  if (exitingScreens.length) await pptExit(exitingScreens);
   homeHero.hidden = true;
   mainMenu.hidden = true;
   homeFooter.hidden = true;
@@ -1213,6 +1372,7 @@ function showMathQuestion(difficulty) {
 }
 
 function showBattleMathQuestion(category, difficulty) {
+  if (!difficulty) return Promise.resolve(1);
   battleMathHeading.textContent = `${mathCategoryNames[category]} · 난이도 ${difficulty} — 문제를 풀고 하나를 선택하세요.`;
   battleMathOptions.replaceChildren();
   const contentTop = battleInterfaceContent.getBoundingClientRect().top;
@@ -1240,7 +1400,8 @@ function showBattleMathQuestion(category, difficulty) {
       target.className = 'battle-math-option-target';
       target.textContent = `${formatMathNotation(problemData.target)} = ?`;
       option.append(prompt, equations, target);
-      option.addEventListener('click', () => {
+      option.addEventListener('click', async () => {
+        await pptExit([battleMathOverlay]);
         battleMathOverlay.hidden = true;
         battleMathOptions.replaceChildren();
         if (tutorialBattlePhase && tutorialStep >= 15) renderTutorialStep();
@@ -1319,7 +1480,7 @@ function showTreasureMathQuestion() {
       option.dataset.answer = String(value);
       option.dataset.correct = String(value === correctValue);
       option.textContent = formatMathNumber(value);
-      option.addEventListener('click', () => {
+      option.addEventListener('click', async () => {
         if (value !== correctValue) {
           option.classList.add('is-wrong');
           battleMathHeading.textContent = '틀렸습니다. 정답을 다시 선택하세요.';
@@ -1327,6 +1488,7 @@ function showTreasureMathQuestion() {
           setTimeout(() => option.classList.remove('is-wrong'), 600);
           return;
         }
+        await pptExit([battleMathOverlay]);
         battleMathOverlay.hidden = true;
         battleMathOptions.replaceChildren();
         resolve(value);
@@ -1341,9 +1503,11 @@ function showTreasureMathQuestion() {
   return choicePromise;
 }
 
-function openTestPreview(screenName) {
+async function openTestPreview(screenName) {
   testModeActive = true;
   practiceModeActive = false;
+  const exitingScreens = [homeHero, mainMenu, homeFooter, ...appScreens].filter((screen) => screen && !screen.hidden);
+  if (exitingScreens.length) await pptExit(exitingScreens);
   homeHero.hidden = true;
   mainMenu.hidden = true;
   homeFooter.hidden = true;
@@ -1380,9 +1544,10 @@ function openTestPreview(screenName) {
 }
 
 openTestMenuButton.addEventListener('click', openTestMenu);
-testMenuBackButton.addEventListener('click', () => {
+testMenuBackButton.addEventListener('click', async () => {
   clearRewardSkills();
   testModeActive = false;
+  await pptExit([testScreen]);
   testScreen.hidden = true;
   testReturnButton.hidden = true;
   homeHero.hidden = false;
@@ -1411,9 +1576,10 @@ mathCategoryButton.addEventListener('click', () => {
   if (selectedMathDifficulty !== null) showMathQuestion(selectedMathDifficulty);
 });
 
-newAdventureButton.addEventListener('click', () => {
+newAdventureButton.addEventListener('click', async () => {
   testModeActive = false;
   practiceModeActive = false;
+  await pptExit([homeHero, mainMenu, homeFooter]);
   homeHero.hidden = true;
   mainMenu.hidden = true;
   homeFooter.hidden = true;
@@ -1421,9 +1587,10 @@ newAdventureButton.addEventListener('click', () => {
   backButton.focus();
 });
 
-practiceModeButton.addEventListener('click', () => {
+practiceModeButton.addEventListener('click', async () => {
   testModeActive = false;
   practiceModeActive = true;
+  await pptExit([homeHero, mainMenu, homeFooter]);
   homeHero.hidden = true;
   mainMenu.hidden = true;
   homeFooter.hidden = true;
@@ -1431,8 +1598,9 @@ practiceModeButton.addEventListener('click', () => {
   document.querySelector('[data-character="1"]').focus();
 });
 
-backButton.addEventListener('click', () => {
+backButton.addEventListener('click', async () => {
   practiceModeActive = false;
+  await pptExit([characterScreen]);
   characterScreen.hidden = true;
   homeHero.hidden = false;
   mainMenu.hidden = false;
@@ -1444,13 +1612,15 @@ characterCards.forEach((card) => {
   card.addEventListener('click', () => showCharacterDetail(card.dataset.character));
 });
 
-detailBackButton.addEventListener('click', () => {
+detailBackButton.addEventListener('click', async () => {
+  await pptExit([detailScreen]);
   detailScreen.hidden = true;
   characterScreen.hidden = false;
   document.querySelector('[data-character="1"]').focus();
 });
 
-startCharacterButton.addEventListener('click', () => {
+startCharacterButton.addEventListener('click', async () => {
+  await pptExit([detailScreen]);
   if (practiceModeActive) {
     detailScreen.hidden = true;
     renderBattleScreen();
@@ -1464,7 +1634,8 @@ startCharacterButton.addEventListener('click', () => {
   modeBackButton.focus();
 });
 
-modeBackButton.addEventListener('click', () => {
+modeBackButton.addEventListener('click', async () => {
+  await pptExit([modeScreen]);
   modeScreen.hidden = true;
   detailScreen.hidden = false;
   startCharacterButton.focus();
@@ -1494,6 +1665,7 @@ function applyTutorialCue(selector) {
 
 function renderTutorialStep() {
   const step = tutorialSteps[tutorialStep];
+  if (tutorialStep !== 21) tutorialKillPromptDismissed = false;
   clearTutorialCues();
   tutorialStepLabel.textContent = step.title;
   dialogueText.textContent = step.text;
@@ -1502,7 +1674,9 @@ function renderTutorialStep() {
   const showingMapChoicePrompt = tutorialActive && tutorialStep === 5 && !tutorialMapChoicesRevealed;
   const setupPromptDismissed =
     tutorialActive && tutorialBattlePhase && tutorialStep === 9 && tutorialSetupDialogueDismissed;
-  tutorialDialogueBox.hidden = !tutorialActive || mapChoicePromptDismissed || setupPromptDismissed;
+  const killPromptDismissed =
+    tutorialActive && tutorialBattlePhase && tutorialStep === 21 && tutorialKillPromptDismissed;
+  tutorialDialogueBox.hidden = !tutorialActive || mapChoicePromptDismissed || setupPromptDismissed || killPromptDismissed;
   tutorialDialogueBox.classList.toggle('tutorial-dialogue-in-field', step.dialogueTarget === 'field');
   tutorialDialogueBox.classList.toggle('tutorial-dialogue-in-skills', !step.dialogueTarget || step.dialogueTarget === 'skills');
   tutorialDialogueBox.classList.toggle('tutorial-dialogue-in-math', step.dialogueTarget === 'math');
@@ -1549,16 +1723,16 @@ function renderTutorialStep() {
   const choosingMultiplier = tutorialBattlePhase && tutorialStep === 14 && !battleMathOverlay.hidden;
   const solvingTutorialMath = tutorialBattlePhase && tutorialStep >= 14 && !battleMathOverlay.hidden;
   const waitingForBattleStart = tutorialBattlePhase && tutorialStep === 9;
-  const waitingForVictory = tutorialBattlePhase && tutorialStep === 21 && battleState.enemyHealth > 0;
+  const enemyKillStep = tutorialBattlePhase && tutorialStep === 21;
   const choosingReward = tutorialBattlePhase && tutorialStep === 23;
   dialogueNextButton.disabled =
-    choosingMapEvent || solvingTutorialMath || waitingForVictory || choosingReward;
+    choosingMapEvent || solvingTutorialMath || choosingReward;
   let nextLabel = '다음';
   if (choosingMapEvent) nextLabel = '경로 선택';
   else if (choosingMultiplier) nextLabel = '배율 선택';
   else if (solvingTutorialMath) nextLabel = '문제 풀이';
   else if (waitingForBattleStart && tutorialSetupDialogueDismissed) nextLabel = '전투를 시작하세요';
-  else if (waitingForVictory) nextLabel = '적 처치';
+  else if (enemyKillStep) nextLabel = '적 처치';
   else if (choosingReward) nextLabel = '보상 선택';
   else if (tutorialStep === tutorialSteps.length - 1) nextLabel = '튜토리얼 마치기';
   dialogueNextButton.innerHTML = `${nextLabel} <span aria-hidden="true">→</span>`;
@@ -1742,24 +1916,37 @@ function resolveStatusEffectStacks(stacks, variables, statusType, hasStatusNumbe
 }
 
 function applyStatusEffects(targetId, effects, multiplier = 1, casterId = null, fieldOrder = 0) {
-  (effects || []).forEach(({ statusType, statusNumber, stacks, powerModifier }) => {
-    const variables = getStatusEffectVariables(casterId, targetId, fieldOrder);
-    if (powerModifier !== undefined) {
-      const delta = resolveCooltimeDelta(powerModifier, variables, targetId);
-      battleState.cardPowerModifiers[targetId] = (battleState.cardPowerModifiers[targetId] || 0) + delta;
-      refreshPlayerSkillIcons();
-      return;
-    }
-    if (!statusType) return;
-    const hasStatusNumber = statusNumber !== null && statusNumber !== undefined && statusNumber !== '';
-    const resolvedStacks = resolveStatusEffectStacks(stacks, variables, statusType, hasStatusNumber, targetId) * multiplier;
-    if (resolvedStacks < 0) {
-      reduceStatusStacks(targetId, statusType, -resolvedStacks);
-      return;
-    }
-    const resolvedNumber = hasStatusNumber ? statusNumber : getCurrentStatusNumber(targetId, statusType);
-    if (resolvedNumber === null || resolvedNumber === undefined) return;
-    applyStatusStacks(targetId, statusType, resolvedNumber, resolvedStacks);
+  const selfId = casterId === 'player' || casterId === 'enemy'
+    ? casterId
+    : (targetId === 'enemy' ? 'player' : 'enemy');
+  const opponentId = selfId === 'player' ? 'enemy' : 'player';
+  (effects || []).forEach(({ statusType, statusNumber, stacks, powerModifier, target }) => {
+    const resolvedTargets = target === 'all'
+      ? ['player', 'enemy']
+      : target === 'self'
+        ? [selfId]
+        : target === 'opponent'
+          ? [opponentId]
+          : [targetId];
+    resolvedTargets.forEach((resolvedTargetId) => {
+      const variables = getStatusEffectVariables(casterId, resolvedTargetId, fieldOrder);
+      if (powerModifier !== undefined) {
+        const delta = resolveCooltimeDelta(powerModifier, variables, resolvedTargetId);
+        battleState.cardPowerModifiers[resolvedTargetId] = (battleState.cardPowerModifiers[resolvedTargetId] || 0) + delta;
+        refreshPlayerSkillIcons();
+        return;
+      }
+      if (!statusType) return;
+      const hasStatusNumber = statusNumber !== null && statusNumber !== undefined && statusNumber !== '';
+      const resolvedStacks = resolveStatusEffectStacks(stacks, variables, statusType, hasStatusNumber, resolvedTargetId) * multiplier;
+      if (resolvedStacks < 0) {
+        reduceStatusStacks(resolvedTargetId, statusType, -resolvedStacks);
+        return;
+      }
+      const resolvedNumber = hasStatusNumber ? statusNumber : getCurrentStatusNumber(resolvedTargetId, statusType);
+      if (resolvedNumber === null || resolvedNumber === undefined) return;
+      applyStatusStacks(resolvedTargetId, statusType, resolvedNumber, resolvedStacks);
+    });
   });
 }
 
@@ -1823,15 +2010,16 @@ async function castSkillWithoutCooldown(skillType, skillNumber, casterId, multip
   skillCastDepth += 1;
   try {
     if (skill.effectType === 'status') {
-      getSkillUseTargets(skill, selfId).forEach((targetId) => {
-        applyStatusEffects(targetId, skill.effectsOnUse, multiplier, selfId, fieldOrder);
-      });
+      applyStatusEffects(selfId, skill.effectsOnUse, multiplier, selfId, fieldOrder);
       await applySkillEffectEntries(skill.effectsOnUse, selfId, opponentId, multiplier, fieldOrder);
+      await castAdditionalSkills(skill.skills, selfId, multiplier, fieldOrder);
       return;
     }
     if (skill.effectType === 'barrier') {
       grantBattleBarrier(selfId, getSkillBarrierAmount(skill, selfId, opponentId, multiplier, fieldOrder));
+      applyStatusEffects(selfId, skill.effectsOnUse, multiplier, selfId, fieldOrder);
       await applySkillEffectEntries(skill.effectsOnUse, selfId, opponentId, multiplier, fieldOrder);
+      await castAdditionalSkills(skill.skills, selfId, multiplier, fieldOrder);
       return;
     }
     if (skill.effectType === 'heal') {
@@ -1845,13 +2033,14 @@ async function castSkillWithoutCooldown(skillType, skillNumber, casterId, multip
       updateBattleHealthBars();
       const recovered = battleState[healthKey] - previousHealth;
       if (recovered > 0) showCombatFloat(selfId, 'heal', recovered);
+      applyStatusEffects(selfId, skill.effectsOnUse, multiplier, selfId, fieldOrder);
       await applySkillEffectEntries(skill.effectsOnUse, selfId, opponentId, multiplier, fieldOrder);
+      await castAdditionalSkills(skill.skills, selfId, multiplier, fieldOrder);
       return;
     }
-    getSkillUseTargets(skill, selfId).forEach((targetId) => {
-      applyStatusEffects(targetId, skill.effectsOnUse, multiplier, selfId, fieldOrder);
-    });
+    applyStatusEffects(selfId, skill.effectsOnUse, multiplier, selfId, fieldOrder);
     await applySkillEffectEntries(skill.effectsOnUse, selfId, opponentId, multiplier, fieldOrder);
+    await castAdditionalSkills(skill.skills, selfId, multiplier, fieldOrder);
     if (skill.power > 0) {
       await applyBattleSkillHits(opponentId, selfStats, skill, opponentStats, multiplier, fieldOrder);
     }
@@ -1877,11 +2066,22 @@ async function castSkillsWithoutCooldown(skillType, skillNumber, casterId, multi
   }
 }
 
+async function castAdditionalSkills(skills, casterId, multiplier = 1, fieldOrder = 0) {
+  for (const entry of (skills || [])) {
+    if (!entry || entry.skillType === null || entry.skillType === undefined || entry.skillType === '') continue;
+    await castSkillWithoutCooldown(entry.skillType, Number(entry.skillNumber), casterId, multiplier, fieldOrder);
+  }
+}
+
 function refreshPlayerSkillIcons() {
   battleSkillButtons.forEach((button) => {
     const skill = getBattleSkillFromElement(button);
     if (skill) updateSkillIcon(button, skill);
   });
+  const player = characterStats[selectedCharacterId] || characterStats[1];
+  const attackButton = document.querySelector('#basic-attack-skill');
+  const basicSkill = getBattleSkill(player.basicSkillType, player.basicSkillNumber, 'player');
+  if (attackButton && basicSkill) updateSkillIcon(attackButton, basicSkill, basicSkill.power);
 }
 
 async function applySkillEffectEntries(effects, casterId, targetId, multiplier = 1, fieldOrder = 0) {
@@ -1896,24 +2096,18 @@ async function applySkillEffectEntries(effects, casterId, targetId, multiplier =
   }
 }
 
-function getSkillUseTargets(skill, casterId) {
-  const targetId = skill.effectsOnUseTarget || 'player';
-  if (targetId === 'all') return ['player', 'enemy'];
-  if (casterId === 'player') return [targetId];
-  return [targetId === 'player' ? 'enemy' : targetId === 'enemy' ? 'player' : targetId];
-}
-
-function triggerStatusAttackEffects(attackerId, targetId) {
-  getStatusEntries().forEach(({ type, number, definition }) => {
+async function triggerStatusAttackEffects(attackerId, targetId, fieldOrder = 0, multiplier = 1) {
+  for (const { type, number, definition } of getStatusEntries()) {
     const availableStacks = getStatusStacks(attackerId, type, number);
-    if (definition.trigger !== 'onAttack' || availableStacks < 1) return;
+    if (definition.trigger !== 'onAttack' || availableStacks < 1) continue;
     applyStatusStacks(
       targetId,
       definition.appliesStatusType,
       definition.appliesStatusNumber,
       definition.stacksPerTrigger,
     );
-  });
+    await castAdditionalSkills(definition.skills, attackerId, multiplier, fieldOrder);
+  }
 }
 
 async function applyTurnEndStatuses() {
@@ -1923,10 +2117,14 @@ async function applyTurnEndStatuses() {
     for (const { type, number, definition } of statuses) {
       if (definition.tick !== 'turnEnd') continue;
       for (const targetId of Object.keys(combatStatusSlots)) {
-        const damage = getStatusStacks(targetId, type, number) * definition.damagePerStack;
-        if (damage <= 0) continue;
-        await new Promise((resolve) => setTimeout(resolve, GAME_CONFIG.battle.turnIntervalMs));
-        applyBattleDamage(targetId, damage, definition.icon);
+        const stacks = getStatusStacks(targetId, type, number);
+        if (stacks < 1) continue;
+        const damage = stacks * (definition.damagePerStack || 0);
+        if (damage > 0) {
+          await new Promise((resolve) => setTimeout(resolve, GAME_CONFIG.battle.turnIntervalMs));
+          applyBattleDamage(targetId, damage, definition.icon);
+        }
+        await castAdditionalSkills(definition.skills, targetId, 1, 0);
       }
     }
   }
@@ -2075,10 +2273,14 @@ function renderBattleScreen({ preservePlayerState = false } = {}) {
   battleSkillsSection.setAttribute('aria-label', '전투 기술');
   battleSkillGroups.forEach((group) => { group.hidden = false; });
   const player = characterStats[selectedCharacterId] || characterStats[1];
+  const preserveRunState = preservePlayerState
+    || (!testModeActive && !practiceModeActive && battleState.playerMaxHealth > 0);
   activeEnemyStats.turn.turncount = 1;
   battleTurnCount.textContent = '1턴';
   battlePlayerSymbol.textContent = player.symbol;
-  battleState.playerHealth = preservePlayerState ? Math.min(battleState.playerHealth, player.health) : player.health;
+  battleState.playerHealth = preserveRunState
+    ? Math.min(Math.max(0, battleState.playerHealth), player.health)
+    : player.health;
   battleState.playerMaxHealth = player.health;
   battleState.playerBarrier = 0;
   battleState.enemyHealth = activeEnemyStats.health;
@@ -2095,8 +2297,10 @@ function renderBattleScreen({ preservePlayerState = false } = {}) {
       });
     });
   });
-  if (!preservePlayerState) skillCooldowns.clear();
+  if (!preserveRunState) skillCooldowns.clear();
   battleState.cardPowerModifiers = { player: 0, enemy: 0 };
+  battleState.goldAwarded = false;
+  refreshPlayerSkillIcons();
   victoryScreen.hidden = true;
   battlePlayerMeter.setAttribute('aria-label', `${player.name} 체력`);
   battlePlayerMeter.setAttribute('aria-valuemax', player.health);
@@ -2121,8 +2325,7 @@ function renderBattleScreen({ preservePlayerState = false } = {}) {
   healButton.setAttribute('aria-label', `${healSkill.name} 설명 보기`);
   updateSkillIcon(healButton, healSkill);
   playerActionSlots.forEach((slot, index) => {
-    slot.querySelector('.slot-icon').hidden = true;
-    slot.querySelector('.slot-icon').textContent = '';
+    clearFieldSlotIcon(slot);
     slot.classList.remove('has-skill', 'can-place');
     delete slot.dataset.skillType;
     delete slot.dataset.skillNumber;
@@ -2187,6 +2390,32 @@ function updateSkillIcon(icon, skill, stat = getSkillStat(skill)) {
   statBadge.hidden = !stat;
 }
 
+function updateFieldSlotIcon(slot, skill) {
+  const icon = slot.querySelector('.slot-icon');
+  if (!icon || !skill) return;
+  const stat = slot.querySelector('.slot-stat');
+  icon.textContent = skill.icon;
+  icon.hidden = false;
+  if (!stat) return;
+  const rawStat = skill.type === 'S' ? skill.barrierValue : getSkillStat(skill);
+  const statText = typeof rawStat === 'number' && rawStat > 0 ? formatSkillStat(skill, rawStat) : '';
+  stat.textContent = statText;
+  stat.hidden = !statText;
+}
+
+function clearFieldSlotIcon(slot) {
+  const icon = slot.querySelector('.slot-icon');
+  if (icon) {
+    icon.hidden = true;
+    icon.textContent = '';
+  }
+  const stat = slot.querySelector('.slot-stat');
+  if (stat) {
+    stat.hidden = true;
+    stat.textContent = '';
+  }
+}
+
 function bindBattleSkillButton(button) {
   button.setAttribute('aria-pressed', 'false');
 }
@@ -2242,7 +2471,8 @@ function finishSkillReward() {
   closeVictoryScreen();
 }
 
-function closeVictoryScreen() {
+async function closeVictoryScreen() {
+  if (!victoryScreen.hidden) await pptExit([victoryScreen]);
   victoryScreen.hidden = true;
   if (testModeActive) {
     openTestMenu(false);
@@ -2294,12 +2524,17 @@ function selectRewardSkill(type, number, option, showDescription = false) {
   takeSkillRewardButton.disabled = false;
 }
 
-function showSkillReward() {
+function updateVictoryRerollButton() {
+  victoryRerollButton.disabled = playerGold < VICTORY_REROLL_COST;
+  victoryRerollButton.textContent = `리롤 🪙${VICTORY_REROLL_COST}`;
+}
+
+function renderSkillRewardOptions() {
   selectedRewardSkillType = null;
   selectedRewardSkillNumber = null;
   skillRewardDescription.hidden = true;
   takeSkillRewardButton.disabled = true;
-  skillRewardOptions.replaceChildren();
+  const options = [];
   getRandomRewardSkills().forEach(({ type, number }) => {
     const skill = getBattleSkill(type, number);
     const option = document.createElement('button');
@@ -2315,8 +2550,17 @@ function showSkillReward() {
       const identity = getSkillIdentity(option);
       if (identity) selectRewardSkill(identity.type, identity.number, option, Boolean(clickedIcon));
     });
-    skillRewardOptions.append(option);
+    options.push(option);
   });
+  return animateSwapChildren(skillRewardOptions, options);
+}
+
+function showSkillReward() {
+  const gainedGold = awardBattleGold();
+  victoryGoldDisplay.hidden = gainedGold < 1;
+  victoryGoldDisplay.textContent = `🪙 +${gainedGold} 골드 획득`;
+  updateVictoryRerollButton();
+  renderSkillRewardOptions();
   victoryScreen.hidden = false;
   if (tutorialActive && tutorialBattlePhase) {
     tutorialStep = 22;
@@ -2333,6 +2577,7 @@ function updateSkillCooldownButton(instanceId) {
   const button = battleSkillButtons.find((item) => getSkillInstanceId(item) === instanceId);
   const skill = button ? getBattleSkillFromElement(button) : null;
   if (!button || !skill) return;
+  updateSkillIcon(button, skill);
 
   const turnsLeft = skillCooldowns.get(instanceId) || 0;
   const active = turnsLeft > 0;
@@ -2431,6 +2676,9 @@ function getRelatedEffects(entryKind, type, number, modifierSide = null) {
       : statusDefinitions[effectType] && statusDefinitions[effectType][effectNumber];
     if (!definition) return;
 
+    const additionalSkillChildren = (definition.skills || [])
+      .filter(({ skillType, skillNumber }) => skillType && skillNumber)
+      .map(({ skillType, skillNumber }) => ({ kind: 'skill', type: skillType, number: skillNumber }));
     const children = kind === 'skill'
       ? [...(definition.effectsOnUse || []), ...(definition.effectsOnHit || [])]
         .map(({ statusType, statusNumber, skillType, skillNumber }) => {
@@ -2439,9 +2687,11 @@ function getRelatedEffects(entryKind, type, number, modifierSide = null) {
           return null;
         })
         .filter(Boolean)
-      : definition.appliesStatusType && definition.appliesStatusNumber
+        .concat(additionalSkillChildren)
+      : (definition.appliesStatusType && definition.appliesStatusNumber
         ? [{ kind: 'status', type: definition.appliesStatusType, number: definition.appliesStatusNumber }]
-        : [];
+        : [])
+        .concat(additionalSkillChildren);
     const uniqueChildren = new Map(children.map((child) => [`${child.kind}:${child.type}${child.number}`, child]));
 
     uniqueChildren.forEach((child) => {
@@ -2625,8 +2875,7 @@ function removeActionSkill(slot) {
   delete slot.dataset.skillType;
   delete slot.dataset.skillNumber;
   delete slot.dataset.skillInstance;
-  slot.querySelector('.slot-icon').hidden = true;
-  slot.querySelector('.slot-icon').textContent = '';
+  clearFieldSlotIcon(slot);
   slot.classList.remove('has-skill', 'can-place', 'is-remove-armed', 'is-action-active');
   slot.setAttribute('aria-label', '플레이어 행동 빈칸. 기술을 선택한 뒤 이 칸을 눌러 배치하세요.');
   updateBattleStartNotice();
@@ -2835,10 +3084,10 @@ async function openTreasureChest() {
   battleSkillsSection.hidden = true;
   overlay.hidden = false;
   if (Math.random() < 0.5) {
+    await pptExit([overlay]);
     overlay.remove();
     const enemy = selectActiveEnemyStats('normal', 5);
-    await showVersusMessage(`vs ${enemy.name}`);
-    loadBattleEvent(null);
+    await loadBattleEvent(null, `vs ${enemy.name}`);
     return;
   }
   overlay.querySelector('.treasure-message').textContent = '상자가 열렸습니다! 카드 하나를 선택하세요.';
@@ -2856,6 +3105,7 @@ async function openTreasureChest() {
     slots.hidden = false;
   });
   addRewardSkill(picked.type, picked.number);
+  await pptExit([overlay]);
   overlay.remove();
   renderStageMap(`보물 상자에서 ${picked.skill.name} 카드를 획득했습니다. 다음 선택지를 고르세요.`);
 }
@@ -2871,22 +3121,268 @@ async function loadTreasureStageEvent() {
   await openTreasureChest();
 }
 
-function loadMerchantStageEvent() {
-  renderStageMap('상인을 조우했습니다. 다음 선택지를 고르세요.');
+const npc = {
+  1: {
+    name: '상인',
+    cardlevel: [3, 5],
+    cost: [0, 16, 32, 48, 64, 80],
+    in: '어서오게.',
+    out: '잘 가시게.',
+    cantbuy: '무언가를 살땐 돈이 필요하고 못 배웠나?',
+    buy: '고맙네.',
+    rerollcost: 20,
+  },
+};
+
+function getMerchantCardPrice(npcDefinition, level) {
+  const costs = npcDefinition.cost || [];
+  const price = costs[level] !== undefined ? costs[level] : (costs[0] || 0);
+  return Math.max(0, Math.floor(Number(price) || 0));
 }
 
-function loadCampStageEvent() {
-  if (battleState.playerMaxHealth > 0) {
-    battleState.playerHealth = battleState.playerMaxHealth;
+function getMerchantCardChoices(npcDefinition) {
+  const [minLevel, maxLevel] = npcDefinition.cardlevel || [3, 5];
+  const pool = [];
+  Object.entries(skillDefinitions).forEach(([type, definitions]) => {
+    Object.values(definitions).forEach((definition) => {
+      if (definition.level >= minLevel && definition.level <= maxLevel) pool.push({ type, number: definition.number });
+    });
+  });
+  return shuffleItems(pool).slice(0, 4);
+}
+
+async function loadMerchantStageEvent() {
+  const merchant = npc[1];
+  stageMapChoices.inert = true;
+  const overlay = document.createElement('div');
+  overlay.className = 'merchant-overlay';
+  overlay.innerHTML = `<div class="merchant-header">
+      <div class="merchant-title-block">
+        <h3 class="merchant-title">상인</h3>
+      </div>
+      <div class="merchant-gold"></div>
+    </div>
+    <p class="merchant-status"></p>
+    <div class="merchant-cards"></div>
+    <div class="merchant-footer">
+      <button class="merchant-reroll-button" type="button">리롤 🪙${merchant.rerollcost || 0}</button>
+      <button class="merchant-exit-button" type="button">나가기</button>
+    </div>
+    <div class="merchant-detail-backdrop" hidden>
+      <div class="merchant-detail" role="dialog" aria-modal="true" aria-label="카드 설명">
+        <button class="merchant-detail-close" type="button" aria-label="설명 닫기">✕</button>
+        <div class="merchant-detail-main">
+          <span class="skill-detail-preview merchant-detail-preview"><span class="battle-skill-glyph" aria-hidden="true"></span><span class="battle-skill-stat" aria-hidden="true"></span></span>
+          <div class="merchant-detail-copy">
+            <span class="skill-detail-level"></span>
+            <strong class="merchant-detail-name"></strong>
+            <p class="merchant-detail-description"></p>
+          </div>
+        </div>
+        <div class="related-effect-details merchant-detail-related" hidden></div>
+        <div class="merchant-detail-footer">
+          <span class="merchant-detail-gold"></span>
+          <button class="merchant-buy-button" type="button">구입하기</button>
+        </div>
+      </div>
+    </div>`;
+  battleScreen.appendChild(overlay);
+  const statusEl = overlay.querySelector('.merchant-status');
+  const goldEl = overlay.querySelector('.merchant-gold');
+  const cardsEl = overlay.querySelector('.merchant-cards');
+  const updateMerchantGold = () => { goldEl.textContent = `🪙 ${playerGold}`; };
+  const detailBackdrop = overlay.querySelector('.merchant-detail-backdrop');
+  const detailGoldEl = overlay.querySelector('.merchant-detail-gold');
+  let detailSelection = null;
+  const closeMerchantDetail = async () => {
+    detailSelection = null;
+    await pptExit([detailBackdrop.querySelector('.merchant-detail')]);
+    detailBackdrop.hidden = true;
+  };
+  const openMerchantDetail = (type, number, price, card) => {
+    const skill = getBattleSkill(type, number);
+    detailSelection = { type, number, price, card };
+    detailBackdrop.querySelector('.battle-skill-glyph').textContent = skill.icon;
+    detailBackdrop.querySelector('.battle-skill-stat').textContent = formatSkillStat(skill);
+    detailBackdrop.querySelector('.skill-detail-level').textContent = `Lv.${skill.level}`;
+    detailBackdrop.querySelector('.merchant-detail-name').textContent = skill.name;
+    detailBackdrop.querySelector('.merchant-detail-description').textContent = skill.description;
+    renderRelatedEffectDetails(detailBackdrop.querySelector('.merchant-detail-related'), getRelatedEffects('skill', type, number));
+    detailGoldEl.textContent = `🪙 ${playerGold}>${playerGold - price}`;
+    detailBackdrop.hidden = false;
+  };
+  const renderMerchantCards = () => {
+    const cards = [];
+    getMerchantCardChoices(merchant).forEach(({ type, number }) => {
+      const skill = getBattleSkill(type, number);
+      const price = getMerchantCardPrice(merchant, skill.level);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'merchant-card';
+      setSkillIdentity(card, type, number);
+      card.innerHTML = `<span class="merchant-card-icon battle-skill-icon"><span class="battle-skill-glyph" aria-hidden="true">${skill.icon}</span><span class="battle-skill-stat" aria-hidden="true">${formatSkillStat(skill)}</span></span><span class="merchant-card-info"><strong class="merchant-card-name">${skill.name} <span class="merchant-card-level">Lv.${skill.level}</span></strong><span class="merchant-card-price">🪙 ${price}</span></span>`;
+      card.addEventListener('click', () => {
+        if (card.disabled) return;
+        openMerchantDetail(type, number, price, card);
+      });
+      cards.push(card);
+    });
+    return animateSwapChildren(cardsEl, cards);
+  };
+  statusEl.textContent = merchant.in;
+  updateMerchantGold();
+  renderMerchantCards();
+  overlay.querySelector('.merchant-detail-close').addEventListener('click', closeMerchantDetail);
+  detailBackdrop.addEventListener('click', (event) => {
+    if (event.target === detailBackdrop) closeMerchantDetail();
+  });
+  overlay.querySelector('.merchant-buy-button').addEventListener('click', () => {
+    if (!detailSelection) return;
+    const { type, number, price, card } = detailSelection;
+    if (playerGold < price) {
+      closeMerchantDetail();
+      statusEl.textContent = merchant.cantbuy;
+      return;
+    }
+    playerGold -= price;
+    updateGoldDisplay();
+    updateMerchantGold();
+    addRewardSkill(type, number);
+    card.disabled = true;
+    card.classList.add('is-sold');
+    closeMerchantDetail();
+    statusEl.textContent = merchant.buy;
+  });
+  overlay.querySelector('.merchant-reroll-button').addEventListener('click', async () => {
+    const rerollCost = merchant.rerollcost || 0;
+    if (playerGold < rerollCost) {
+      statusEl.textContent = merchant.cantbuy;
+      return;
+    }
+    playerGold -= rerollCost;
+    updateGoldDisplay();
+    updateMerchantGold();
+    await renderMerchantCards();
+  });
+  await new Promise((resolve) => {
+    overlay.querySelector('.merchant-exit-button').addEventListener('click', async () => {
+      statusEl.textContent = merchant.out;
+      await new Promise((r) => setTimeout(r, 700));
+      await pptExit([overlay]);
+      resolve();
+    }, { once: true });
+  });
+  overlay.remove();
+  stageMapChoices.inert = false;
+  renderStageMap('상인을 떠났습니다. 다음 선택지를 고르세요.');
+}
+
+async function loadCampStageEvent() {
+  stageMapChoices.inert = true;
+  const player = characterStats[selectedCharacterId] || characterStats[1];
+  if (!battleState.playerMaxHealth) battleState.playerMaxHealth = player.health;
+  const overlay = document.createElement('div');
+  overlay.className = 'camp-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', '캠프');
+  overlay.innerHTML = `<div class="camp-header">
+      <div class="camp-title-block">
+        <p class="eyebrow">CAMP</p>
+        <h2>캠프</h2>
+      </div>
+      <div class="battle-topbar-actions">
+        <button class="reset-button battle-menu-button camp-menu-button" type="button" aria-label="메뉴 열기" aria-expanded="false">≡</button>
+        <div class="battle-gold-display camp-gold" aria-label="보유 골드">🪙 0</div>
+      </div>
+    </div>
+    <p class="camp-status"></p>
+    <div class="camp-dismantle-panel" hidden>
+      <h3>카드 분해</h3>
+      <p class="camp-dismantle-help">분해할 카드를 누르세요. 분해한 카드는 사라집니다. 카드는 ${CAMP_CARD_LIMIT}장 이상이면 나가기 버튼이 잠깁니다.</p>
+      <div class="camp-card-list"></div>
+    </div>
+    <div class="camp-footer">
+      <button class="camp-heal-button" type="button">회복 🪙${CAMP_HEAL_COST}</button>
+      <button class="camp-dismantle-button" type="button" aria-expanded="false">카드 분해</button>
+      <button class="camp-exit-button" type="button">나가기</button>
+    </div>`;
+  battleScreen.appendChild(overlay);
+  const statusEl = overlay.querySelector('.camp-status');
+  const healButton = overlay.querySelector('.camp-heal-button');
+  const dismantleButton = overlay.querySelector('.camp-dismantle-button');
+  const exitButton = overlay.querySelector('.camp-exit-button');
+  const dismantlePanel = overlay.querySelector('.camp-dismantle-panel');
+  const cardListEl = overlay.querySelector('.camp-card-list');
+  const getPlayerMaxHealth = () => battleState.playerMaxHealth || player.health;
+  const refreshCampUi = (message = null) => {
+    const maxHealth = getPlayerMaxHealth();
+    statusEl.textContent = message || `체력 ${battleState.playerHealth}/${maxHealth} · 카드 ${battleSkillButtons.length}장`;
+    healButton.disabled = playerGold < CAMP_HEAL_COST;
+    dismantleButton.setAttribute('aria-expanded', String(!dismantlePanel.hidden));
+    exitButton.disabled = battleSkillButtons.length >= CAMP_CARD_LIMIT;
+    updateGoldDisplay();
+  };
+  const renderDismantleList = () => {
+    const dismantlableButtons = [...battleSkillsSection.querySelectorAll('.reward-skill-icon')];
+    cardListEl.replaceChildren();
+    if (!dismantlableButtons.length) {
+      const empty = document.createElement('p');
+      empty.className = 'camp-empty';
+      empty.textContent = '분해할 수 있는 카드가 없습니다.';
+      cardListEl.append(empty);
+      return;
+    }
+    dismantlableButtons.forEach((button) => {
+      const identity = getSkillIdentity(button);
+      const skill = identity ? getBattleSkill(identity.type, identity.number) : null;
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'camp-card-item';
+      const statText = skill ? formatSkillStat(skill) : '';
+      item.innerHTML = `<span class="battle-skill-icon"><span class="battle-skill-glyph" aria-hidden="true">${skill?.icon || ''}</span><span class="battle-skill-stat" aria-hidden="true">${statText}</span></span><span class="camp-card-info"><strong>${skill?.name || '카드'}</strong><span>Lv.${skill?.level || ''} · 분해하기</span></span>`;
+      item.addEventListener('click', async () => {
+        skillCooldowns.delete(getSkillInstanceId(button));
+        button.remove();
+        refreshBattleSkillButtons();
+        await pptExit([item]);
+        renderDismantleList();
+        refreshCampUi(`${skill?.name || '카드'}을(를) 분해했습니다.`);
+      });
+      cardListEl.append(item);
+    });
+  };
+  healButton.addEventListener('click', () => {
+    if (playerGold < CAMP_HEAL_COST) return;
+    playerGold -= CAMP_HEAL_COST;
+    battleState.playerHealth = Math.min(getPlayerMaxHealth(), battleState.playerHealth + CAMP_HEAL_AMOUNT);
+    reduceSkillCooldowns();
     updateBattleHealthBars();
-  }
-  renderStageMap('캠프에서 휴식했습니다. 다음 선택지를 고르세요.');
+    battleSkillButtons.forEach((button) => updateSkillCooldownButton(getSkillInstanceId(button)));
+    updateGoldDisplay();
+    refreshCampUi(`회복했습니다. 체력 ${battleState.playerHealth}/${getPlayerMaxHealth()}`);
+  });
+  dismantleButton.addEventListener('click', () => {
+    dismantlePanel.hidden = !dismantlePanel.hidden;
+    if (!dismantlePanel.hidden) renderDismantleList();
+    refreshCampUi();
+  });
+  overlay.querySelector('.camp-menu-button').addEventListener('click', openBattleMenu);
+  refreshCampUi();
+  await new Promise((resolve) => {
+    exitButton.addEventListener('click', async () => {
+      await pptExit([overlay]);
+      resolve();
+    }, { once: true });
+  });
+  overlay.remove();
+  stageMapChoices.inert = false;
+  renderStageMap('캠프를 떠났습니다. 다음 선택지를 고르세요.');
 }
 
 async function loadEliteBattleEvent() {
   const enemy = selectActiveEnemyStats('elite');
-  await showVersusMessage(`정예 몹 조우 · vs ${enemy.name}`);
-  loadBattleEvent(null);
+  await loadBattleEvent(null, `vs ${enemy.name}`);
 }
 
 function selectStageMapChoice(targetId) {
@@ -2977,17 +3473,16 @@ function createStageMapExitChoiceCard() {
 function renderStageMapChoices() {
   stageMapChoices.hidden = false;
   stageMapChoices.inert = false;
-  stageMapChoices.replaceChildren();
   if (stageMapCurrentId === 'exit') {
     stageMapChoices.dataset.count = '1';
     stageMapChoices.dataset.align = 'center';
-    stageMapChoices.append(createStageMapExitChoiceCard());
-    return;
+    return animateSwapChildren(stageMapChoices, [createStageMapExitChoiceCard()]);
   }
   const targets = getStageMapForwardTargets(stageMapCurrentId);
-  targets.forEach((tile) => stageMapChoices.append(createStageMapChoiceCard(tile)));
+  const choices = targets.map((tile) => createStageMapChoiceCard(tile));
   stageMapChoices.dataset.count = String(targets.length);
   stageMapChoices.dataset.align = targets.length > 1 ? 'spread' : 'center';
+  return animateSwapChildren(stageMapChoices, choices);
 }
 
 function renderStageMap(statusMessage = null) {
@@ -3022,8 +3517,7 @@ async function startStageMapExitBattle() {
   stageMapBossDefeated = true;
   const enemy = selectActiveEnemyStats('normal');
   renderStageMap('보스전 · 출구에서 전투를 시작합니다.');
-  await showVersusMessage(`보스전 · vs ${enemy.name}`);
-  loadBattleEvent(null);
+  await loadBattleEvent(null, `vs ${enemy.name}`);
 }
 
 window.RogueMathStageMap = {
@@ -3100,8 +3594,7 @@ function clearActionSlotAfterTurn(slot, index) {
   delete slot.dataset.skillType;
   delete slot.dataset.skillNumber;
   delete slot.dataset.skillInstance;
-  slot.querySelector('.slot-icon').hidden = true;
-  slot.querySelector('.slot-icon').textContent = '';
+  clearFieldSlotIcon(slot);
   slot.classList.remove('has-skill', 'can-place', 'is-remove-armed', 'is-action-active', 'is-casting');
   slot.setAttribute('aria-label', `플레이어 행동 빈칸 ${index + 1}. 기술을 선택한 뒤 이 칸을 눌러 배치하세요.`);
 }
@@ -3146,7 +3639,7 @@ function configureEnemyActionsForTurn(turnCount) {
     const slot = enemyActionSlots[index];
     setSkillIdentity(slot, skillIdentity.skillType, skillIdentity.skillNumber);
     slot.setAttribute('aria-label', `적 행동: ${skill.name}`);
-    slot.querySelector('.slot-icon').textContent = skill.icon;
+    updateFieldSlotIcon(slot, skill);
   });
 }
 
@@ -3225,7 +3718,7 @@ async function applyBattleSkillHits(targetKey, attacker, skill, target, multipli
     if (battleState[healthKey] <= 0) break;
     applyBattleDamage(targetKey, calculateDamage(attacker, scaledSkill, target));
     shakeBattleScreen();
-    triggerStatusAttackEffects(attackerId, targetKey);
+    await triggerStatusAttackEffects(attackerId, targetKey, fieldOrder, multiplier);
     applyStatusEffects(targetKey, skill.effectsOnHit, multiplier, attackerId, fieldOrder);
     await applySkillEffectEntries(skill.effectsOnHit, attackerId, targetKey, multiplier, fieldOrder);
     if (hit < skill.hitCount - 1 && battleState[healthKey] > 0) {
@@ -3243,16 +3736,17 @@ async function executeBattleAction(slot) {
     if (!skill) return;
 
     if (skill.effectType === 'status') {
-      getSkillUseTargets(skill, 'enemy').forEach((targetId) => {
-        applyStatusEffects(targetId, skill.effectsOnUse, 1, 'enemy', fieldOrder);
-      });
+      applyStatusEffects('enemy', skill.effectsOnUse, 1, 'enemy', fieldOrder);
       await applySkillEffectEntries(skill.effectsOnUse, 'enemy', 'player', 1, fieldOrder);
+      await castAdditionalSkills(skill.skills, 'enemy', 1, fieldOrder);
       return;
     }
 
     if (skill.effectType === 'barrier') {
       grantBattleBarrier('enemy', getSkillBarrierAmount(skill, 'enemy', 'player', 1, fieldOrder));
+      applyStatusEffects('enemy', skill.effectsOnUse, 1, 'enemy', fieldOrder);
       await applySkillEffectEntries(skill.effectsOnUse, 'enemy', 'player', 1, fieldOrder);
+      await castAdditionalSkills(skill.skills, 'enemy', 1, fieldOrder);
       return;
     }
 
@@ -3262,15 +3756,16 @@ async function executeBattleAction(slot) {
       updateBattleHealthBars();
       const recovered = battleState.enemyHealth - previousHealth;
       if (recovered > 0) showCombatFloat('enemy', 'heal', recovered);
+      applyStatusEffects('enemy', skill.effectsOnUse, 1, 'enemy', fieldOrder);
       await applySkillEffectEntries(skill.effectsOnUse, 'enemy', 'player', 1, fieldOrder);
+      await castAdditionalSkills(skill.skills, 'enemy', 1, fieldOrder);
       return;
     }
 
     const player = characterStats[selectedCharacterId] || characterStats[1];
-    getSkillUseTargets(skill, 'enemy').forEach((targetId) => {
-      applyStatusEffects(targetId, skill.effectsOnUse, 1, 'enemy', fieldOrder);
-    });
+    applyStatusEffects('enemy', skill.effectsOnUse, 1, 'enemy', fieldOrder);
     await applySkillEffectEntries(skill.effectsOnUse, 'enemy', 'player', 1, fieldOrder);
+    await castAdditionalSkills(skill.skills, 'enemy', 1, fieldOrder);
     if (skill.power > 0) await applyBattleSkillHits('player', activeEnemyStats, skill, player, 1, fieldOrder);
     const enemyBarrierAmount = getSkillBarrierAmount(skill, 'enemy', 'player', 1, fieldOrder);
     if (enemyBarrierAmount > 0) grantBattleBarrier('enemy', enemyBarrierAmount);
@@ -3286,7 +3781,9 @@ async function executeBattleAction(slot) {
 
   if (skill.effectType === 'barrier') {
     grantBattleBarrier('player', getSkillBarrierAmount(skill, 'player', 'enemy', multiplier, fieldOrder));
+    applyStatusEffects('player', skill.effectsOnUse, multiplier, 'player', fieldOrder);
     await applySkillEffectEntries(skill.effectsOnUse, 'player', 'enemy', multiplier, fieldOrder);
+    await castAdditionalSkills(skill.skills, 'player', multiplier, fieldOrder);
     return;
   }
 
@@ -3297,22 +3794,22 @@ async function executeBattleAction(slot) {
     updateBattleHealthBars();
     const recovered = battleState.playerHealth - previousHealth;
     if (recovered > 0) showCombatFloat('player', 'heal', recovered);
+    applyStatusEffects('player', skill.effectsOnUse, multiplier, 'player', fieldOrder);
     await applySkillEffectEntries(skill.effectsOnUse, 'player', 'enemy', multiplier, fieldOrder);
+    await castAdditionalSkills(skill.skills, 'player', multiplier, fieldOrder);
     return;
   }
 
   if (skill.effectType === 'status') {
-    getSkillUseTargets(skill, 'player').forEach((targetId) => {
-      applyStatusEffects(targetId, skill.effectsOnUse, multiplier, 'player', fieldOrder);
-    });
+    applyStatusEffects('player', skill.effectsOnUse, multiplier, 'player', fieldOrder);
     await applySkillEffectEntries(skill.effectsOnUse, 'player', 'enemy', multiplier, fieldOrder);
+    await castAdditionalSkills(skill.skills, 'player', multiplier, fieldOrder);
     return;
   }
 
-  getSkillUseTargets(skill, 'player').forEach((targetId) => {
-    applyStatusEffects(targetId, skill.effectsOnUse, multiplier, 'player', fieldOrder);
-  });
+  applyStatusEffects('player', skill.effectsOnUse, multiplier, 'player', fieldOrder);
   await applySkillEffectEntries(skill.effectsOnUse, 'player', 'enemy', multiplier, fieldOrder);
+  await castAdditionalSkills(skill.skills, 'player', multiplier, fieldOrder);
 
   if (battleState.enemyHealth > 0 && skill.power > 0) {
     const player = characterStats[selectedCharacterId] || characterStats[1];
@@ -3430,8 +3927,7 @@ playerActionSlots.forEach((playerActionSlot) => playerActionSlot.addEventListene
 
   setSkillIdentity(playerActionSlot, selectedBattleSkillType, selectedBattleSkillNumber);
   playerActionSlot.dataset.skillInstance = selectedBattleSkillInstance;
-  playerActionSlot.querySelector('.slot-icon').textContent = skill.icon;
-  playerActionSlot.querySelector('.slot-icon').hidden = false;
+  updateFieldSlotIcon(playerActionSlot, skill);
   playerActionSlot.classList.add('has-skill');
   setSkillCooldown(selectedBattleSkillInstance, selectedBattleSkillType, selectedBattleSkillNumber, true);
   updateBattleStartNotice();
@@ -3479,7 +3975,8 @@ enemyActionSlots.forEach((enemyActionSlot) => {
   });
 });
 
-tutorialButton.addEventListener('click', () => {
+tutorialButton.addEventListener('click', async () => {
+  await pptExit([modeScreen]);
   tutorialActive = true;
   tutorialBattlePhase = false;
   tutorialStep = 0;
@@ -3491,7 +3988,8 @@ tutorialButton.addEventListener('click', () => {
   dialogueNextButton.focus();
 });
 
-skipTutorialButton.addEventListener('click', () => {
+skipTutorialButton.addEventListener('click', async () => {
+  await pptExit([modeScreen, tutorialScreen, battleScreen].filter((screen) => screen && !screen.hidden));
   tutorialActive = false;
   tutorialBattlePhase = false;
   tutorialMapChoicesRevealed = false;
@@ -3523,6 +4021,11 @@ dialogueNextButton.addEventListener('click', (event) => {
     renderTutorialStep();
     return;
   }
+  if (tutorialActive && tutorialBattlePhase && tutorialStep === 21) {
+    tutorialKillPromptDismissed = true;
+    tutorialDialogueBox.hidden = true;
+    return;
+  }
 
   if (tutorialStep < tutorialSteps.length - 1) {
     tutorialStep += 1;
@@ -3542,7 +4045,7 @@ document.addEventListener('click', (event) => {
   if (!tutorialActive || tutorialDialogueBox.hidden || dialogueNextButton.disabled) return;
   if (!(event.target instanceof Element) ||
       event.target.closest(
-        '#dialogue-next, .battle-math-option, .reset-button, .confirm-overlay, .defeat-overlay',
+        '#dialogue-next, .battle-math-option, .reset-button, .confirm-overlay, .defeat-overlay, .vs-overlay',
       )) return;
   dialogueNextButton.click();
 }, true);
@@ -3554,14 +4057,110 @@ function openResetConfirmation(event) {
 }
 
 openResetDialogButton.addEventListener('click', openResetConfirmation);
-openBattleResetButton.addEventListener('click', openResetConfirmation);
+openBattleResetButton.addEventListener('click', openBattleMenu);
+victoryMenuButton?.addEventListener('click', openBattleMenu);
+battleMenuCloseButton.addEventListener('click', closeBattleMenu);
+battleMenuGiveupButton.addEventListener('click', () => {
+  returnToMainMenu();
+});
 
 cancelResetButton.addEventListener('click', () => {
   resetDialog.hidden = true;
   resetDialogReturnTarget.focus();
 });
 
-function returnToMainMenu() {
+function dismissTransientOverlays() {
+  document.querySelectorAll('.merchant-overlay, .treasure-overlay, .vs-overlay, .camp-overlay').forEach((overlay) => overlay.remove());
+  battleMathOverlay.hidden = true;
+  battleMathOverlay.classList.remove('has-tutorial-dialogue');
+  battleMathOptions.replaceChildren();
+  dungeonMapChoiceOverlay.classList.remove('has-tutorial-dialogue');
+  dungeonMapOverlay.hidden = true;
+  dungeonMapChoiceOverlay.hidden = true;
+  battleTurnOverlay.hidden = true;
+  battleStartNotice.hidden = true;
+  battleSkillsSection.removeAttribute('aria-busy');
+  battleScreen.classList.remove('is-map-open', 'is-stage-map-open', 'is-screen-shaking');
+  hideBattleSkillDetail();
+  hideCharacterSkillDetail();
+  skillRewardDescription.hidden = true;
+  skillRewardOptions.replaceChildren();
+  resetDialog.hidden = true;
+  battleMenuOverlay.hidden = true;
+  defeatScreen.hidden = true;
+  victoryScreen.hidden = true;
+  resetCombatFloats();
+  if (tutorialDialogueBox) {
+    battleSkillsSection.append(tutorialDialogueBox);
+    tutorialDialogueBox.hidden = true;
+    tutorialDialogueBox.classList.remove(
+      'tutorial-dialogue-in-field',
+      'tutorial-dialogue-in-skills',
+      'tutorial-dialogue-in-math',
+      'tutorial-dialogue-in-reward',
+      'tutorial-dialogue-in-choices',
+    );
+  }
+  stageMapChoices.inert = false;
+  stageMapChoices.replaceChildren();
+  selectedBattleSkillType = null;
+  selectedBattleSkillNumber = null;
+  selectedBattleSkillInstance = null;
+  battleState.resolving = false;
+  battleState.resolved = false;
+  battleState.playerBarrier = 0;
+  battleState.enemyBarrier = 0;
+  battleState.goldAwarded = false;
+  battleState.playerHealth = 0;
+  battleState.playerMaxHealth = 0;
+  battleState.enemyHealth = 0;
+  battleState.enemyMaxHealth = 0;
+  Object.keys(combatStatusSlots).forEach((targetId) => {
+    battleState.statusStacks[targetId] = {};
+    Object.keys(statusDefinitions).forEach((type) => {
+      battleState.statusStacks[targetId][type] = {};
+      Object.keys(statusDefinitions[type]).forEach((number) => {
+        battleState.statusStacks[targetId][type][number] = 0;
+      });
+    });
+  });
+  skillCooldowns.clear();
+  playerItems.length = 0;
+  [playerActionSlots, enemyActionSlots].forEach((slots) => slots.forEach((slot, index) => {
+    clearFieldSlotIcon(slot);
+    slot.classList.remove('has-skill', 'can-place', 'is-remove-armed', 'is-action-active');
+    delete slot.dataset.skillType;
+    delete slot.dataset.skillNumber;
+    delete slot.dataset.skillInstance;
+    slot.setAttribute('aria-label', slot.classList.contains('player-turn-slot')
+      ? `플레이어 행동 빈칸 ${index + 1}. 기술을 선택한 뒤 이 칸을 눌러 배치하세요.`
+      : `적 행동 칸 ${index + 1}`);
+  }));
+  battleSkillButtons.forEach((button) => {
+    button.classList.remove('is-selected', 'on-cooldown');
+    button.setAttribute('aria-pressed', 'false');
+    button.disabled = false;
+    updateSkillCooldownButton(getSkillInstanceId(button));
+  });
+  updateBattleHealthBars();
+  updateBattleStatusIndicators();
+  selectedMathDifficulty = null;
+  mathDifficultyButtons.forEach((button) => button.setAttribute('aria-pressed', 'false'));
+  mathNumberCardList.replaceChildren();
+  currentMathCategory = 1;
+  mathCategoryLabel.textContent = `현재 카테고리: ${mathCategoryNames[currentMathCategory]} ${currentMathCategory}`;
+  mathCategoryButton.setAttribute('aria-label', `카테고리 변경. 현재 ${mathCategoryNames[currentMathCategory]}`);
+  renderBattleMenuItems();
+  document.querySelectorAll('.ppt-enter, .ppt-exit').forEach((element) => {
+    element.classList.remove('ppt-enter', 'ppt-exit');
+  });
+}
+
+async function returnToMainMenu() {
+  const exitingScreens = [battleScreen, victoryScreen, tutorialScreen, characterScreen, detailScreen, modeScreen, testScreen, battleMenuOverlay]
+    .filter((screen) => screen && !screen.hidden);
+  if (exitingScreens.length) await pptExit(exitingScreens);
+  dismissTransientOverlays();
   resetDialog.hidden = true;
   defeatScreen.hidden = true;
   clearRewardSkills();
@@ -3584,6 +4183,10 @@ function returnToMainMenu() {
   tutorialStep = 0;
   selectedCharacterId = null;
   battleState.cardPowerModifiers = { player: 0, enemy: 0 };
+  playerGold = 0;
+  updateGoldDisplay();
+  battleMenuOverlay.hidden = true;
+  openBattleResetButton.setAttribute('aria-expanded', 'false');
   newAdventureButton.focus();
 }
 
@@ -3596,3 +4199,11 @@ skipSkillRewardButton.addEventListener('click', () => {
   closeVictoryScreen();
 });
 takeSkillRewardButton.addEventListener('click', finishSkillReward);
+victoryRerollButton.addEventListener('click', async () => {
+  if (playerGold < VICTORY_REROLL_COST) return;
+  victoryRerollButton.disabled = true;
+  playerGold -= VICTORY_REROLL_COST;
+  updateGoldDisplay();
+  await renderSkillRewardOptions();
+  updateVictoryRerollButton();
+});

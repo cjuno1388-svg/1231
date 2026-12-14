@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0b0d12" />
     <title>ROGUELIKE</title>
-    <link rel="stylesheet" href="style.css" />
-    <script src="game.js" defer></script>
+    <link rel="stylesheet" href="style.css?v=20261215-6" />
+    <script src="game.js?v=20261215-6" defer></script>
   </head>
   <body>
     <main class="screen">
@@ -227,7 +227,10 @@
             <p class="eyebrow">TUTORIAL ENCOUNTER</p>
             <h2 id="battle-title">전투 연습</h2>
           </div>
-          <button class="reset-button" id="open-battle-reset" type="button">처음으로 돌아가기</button>
+          <div class="battle-topbar-actions">
+            <button class="reset-button battle-menu-button" id="open-battle-reset" type="button" aria-label="메뉴 열기" aria-expanded="false">≡</button>
+            <div class="battle-gold-display" id="battle-gold-display" aria-label="보유 골드">🪙 0</div>
+          </div>
         </header>
         <div class="battle-interface">
           <article class="battle-skill-detail battle-interaction-detail" id="battle-skill-detail" aria-live="polite" hidden>
@@ -270,17 +273,17 @@
             <div class="turn-order-slots" id="turn-order-slots">
               <button class="turn-slot player-turn-slot" id="player-action-slot" type="button" aria-label="플레이어 행동 빈칸. 기술을 선택한 뒤 이 칸을 눌러 배치하세요.">
                 <span class="slot-remove" aria-hidden="true">×</span>
-                <span class="slot-content"><span class="slot-icon" id="player-slot-icon" hidden></span></span>
+                <span class="slot-content"><span class="slot-icon" id="player-slot-icon" hidden></span><span class="slot-stat" hidden></span></span>
               </button>
               <button class="turn-slot player-turn-slot" id="player-action-slot-2" type="button" aria-label="플레이어 행동 빈칸 2. 기술을 선택한 뒤 이 칸을 눌러 배치하세요.">
                 <span class="slot-remove" aria-hidden="true">×</span>
-                <span class="slot-content"><span class="slot-icon" id="player-slot-icon-2" hidden></span></span>
+                <span class="slot-content"><span class="slot-icon" id="player-slot-icon-2" hidden></span><span class="slot-stat" hidden></span></span>
               </button>
               <article class="turn-slot enemy-turn-slot" id="enemy-action-slot" role="button" tabindex="0" aria-label="적 행동">
-                <span class="slot-content"><span class="slot-icon">⚡</span></span>
+                <span class="slot-content"><span class="slot-icon">⚡</span><span class="slot-stat" hidden></span></span>
               </article>
               <article class="turn-slot enemy-turn-slot" id="enemy-action-slot-2" role="button" tabindex="0" aria-label="적 행동">
-                <span class="slot-content"><span class="slot-icon">⚡</span></span>
+                <span class="slot-content"><span class="slot-icon">⚡</span><span class="slot-stat" hidden></span></span>
               </article>
             </div>
             <section class="dungeon-map-overlay" id="dungeon-map-overlay" role="region" aria-label="모험 경로" hidden>
@@ -375,8 +378,16 @@
         <header class="victory-heading">
           <p class="eyebrow">ENCOUNTER COMPLETE</p>
           <h2 id="skill-reward-title">승리</h2>
+          <div class="victory-top-actions battle-topbar-actions">
+            <button class="reset-button battle-menu-button" id="open-victory-menu" type="button" aria-label="메뉴 열기" aria-expanded="false">≡</button>
+            <div class="battle-gold-display" id="victory-gold-top" aria-label="보유 골드">🪙 0</div>
+          </div>
         </header>
         <div class="victory-content">
+          <div class="victory-reward-top">
+            <p class="victory-gold-display" id="victory-gold-display" hidden></p>
+            <button class="victory-reroll-button" id="victory-reroll-button" type="button">리롤</button>
+          </div>
           <div class="skill-reward-options" id="skill-reward-options"></div>
           <article class="battle-skill-detail skill-reward-description" id="skill-reward-description" aria-live="polite" hidden>
             <div class="battle-skill-detail-main">
@@ -398,6 +409,13 @@
           </div>
         </div>
       </section>
+
+      <div class="battle-menu-overlay" id="battle-menu-overlay" role="dialog" aria-modal="true" aria-labelledby="battle-menu-title" hidden>
+        <button class="battle-menu-close" id="battle-menu-close" type="button" aria-label="전투로 돌아가기">✕</button>
+        <h2 id="battle-menu-title" hidden>메뉴</h2>
+        <button class="battle-menu-giveup" id="battle-menu-giveup" type="button">포기하기</button>
+        <div class="battle-menu-items" id="battle-menu-items" aria-label="아이템 칸"></div>
+      </div>
 
       <div class="defeat-overlay" id="defeat-screen" role="dialog" aria-modal="true" aria-labelledby="defeat-title" hidden>
         <h2 class="defeat-title" id="defeat-title">패배</h2>
